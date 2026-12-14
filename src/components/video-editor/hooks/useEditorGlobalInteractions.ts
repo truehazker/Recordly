@@ -1,6 +1,12 @@
 import { type RefObject, useEffect, useRef } from "react";
 import type { useShortcuts } from "@/contexts/ShortcutsContext";
-import { matchesShortcut } from "@/lib/shortcuts";
+import {
+	isTextEntryTarget,
+	matchesShortcut,
+	REDO_ALTERNATE_SHORTCUT,
+	REDO_SHORTCUT,
+	UNDO_SHORTCUT,
+} from "@/lib/shortcuts";
 import type { useTimelineState } from "../state/useTimelineState";
 import type { VideoPlaybackRef } from "../VideoPlayback";
 
@@ -12,6 +18,7 @@ type Input = {
 	handleUndo: () => void;
 	handleRedo: () => void;
 	startPlayback: () => void;
+	stepFrames: (frames: number) => void;
 };
 
 export function useEditorGlobalInteractions({
@@ -22,6 +29,7 @@ export function useEditorGlobalInteractions({
 	handleUndo,
 	handleRedo,
 	startPlayback,
+	stepFrames,
 }: Input) {
 	const heldPlaybackKey = useRef<string | null>(null);
 
@@ -49,34 +57,25 @@ export function useEditorGlobalInteractions({
 			if (event.defaultPrevented || event.isComposing) return;
 			const target = event.target as HTMLElement | null;
 			if (target?.closest?.("[data-recording-library], [data-inline-crop]")) return;
-			const editable =
-				target instanceof HTMLInputElement ||
-				target instanceof HTMLTextAreaElement ||
-				target instanceof HTMLSelectElement ||
-				target?.isContentEditable;
-			const primaryModifier = isMac ? event.metaKey : event.ctrlKey;
-			const key = event.key.toLowerCase();
-
-			if (primaryModifier && !event.altKey && key === "z") {
+			const editable = isTextEntryTarget(target);
+			const undo = matchesShortcut(event, UNDO_SHORTCUT, isMac);
+			const redo =
+				matchesShortcut(event, REDO_SHORTCUT, isMac) ||
+				(!isMac &&
+					!event.metaKey &&
+					matchesShortcut(event, REDO_ALTERNATE_SHORTCUT, isMac));
+			if (undo || redo) {
+				// Text fields keep their own undo.
 				if (!editable) {
 					event.preventDefault();
-					if (event.shiftKey) handleRedo();
+					if (redo) handleRedo();
 					else handleUndo();
 				}
 				return;
 			}
-			if (!isMac && event.ctrlKey && !event.metaKey && !event.altKey && key === "y") {
-				if (!editable) {
-					event.preventDefault();
-					handleRedo();
-				}
-				return;
-			}
 			if (!matchesShortcut(event, shortcuts.playPause, isMac)) return;
-			// Range inputs keep focus after an adjustment and do not use Space.
-			const spaceOnSlider =
-				key === " " && target instanceof HTMLInputElement && target.type === "range";
-			if (editable && !spaceOnSlider) return;
+			// Switches and fields use Space themselves; sliders keep focus after a change and don't.
+			if (target instanceof HTMLInputElement ? target.type !== "range" : editable) return;
 			if (
 				target?.closest?.(
 					'[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
@@ -100,6 +99,30 @@ export function useEditorGlobalInteractions({
 			window.removeEventListener("blur", releasePlaybackKey);
 		};
 	}, [shortcuts, isMac, handleUndo, handleRedo, startPlayback, videoPlaybackRef]);
+
+	const annotationSelected = timeline.selectedAnnotationId !== null;
+	useEffect(() => {
+		// Bubble phase: focused controls that use arrows (sliders, crop handles, menus) handle them first.
+		const handleFrameKey = (event: KeyboardEvent) => {
+			const frames = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+			if (!frames || event.defaultPrevented || event.isComposing) return;
+			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+			// A selected annotation moves with the arrows instead.
+			if (annotationSelected) return;
+			const target = event.target as HTMLElement | null;
+			if (isTextEntryTarget(target)) return;
+			if (
+				target?.closest?.(
+					'[data-recording-library], [data-inline-crop], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+				)
+			)
+				return;
+			event.preventDefault();
+			stepFrames(frames);
+		};
+		window.addEventListener("keydown", handleFrameKey);
+		return () => window.removeEventListener("keydown", handleFrameKey);
+	}, [annotationSelected, stepFrames]);
 
 	useEffect(() => {
 		if (

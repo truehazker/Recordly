@@ -292,11 +292,45 @@ describe("trim to playhead", () => {
 		expect(handleTrimEnd).toHaveBeenCalledOnce();
 	});
 
+	it("trims by key position on a non-Latin layout and while a slider has focus", () => {
+		const handleTrimStart = vi.fn();
+		const handleTrimEnd = vi.fn();
+		const { press } = setup({ handleTrimStart, handleTrimEnd });
+		press({ key: "й", code: "KeyQ" });
+		press({ key: "w", code: "KeyW", target: Object.assign(new Input(), { type: "range" }) });
+		expect(handleTrimStart).toHaveBeenCalledOnce();
+		expect(handleTrimEnd).toHaveBeenCalledOnce();
+	});
+
 	it("leaves Q and W alone while typing and with Cmd held", () => {
 		const handleTrimStart = vi.fn();
 		const { press } = setup({ handleTrimStart });
 		press({ key: "q", target: new Input() });
 		press({ key: "q", metaKey: true });
 		expect(handleTrimStart).not.toHaveBeenCalled();
+	});
+});
+
+describe("cut tool shortcut", () => {
+	it("toggles with B anywhere, exits with Escape, and leaves Cmd+B splitting at the playhead", () => {
+		const onCutToolActiveChange = vi.fn();
+		const off = setup({ onCutToolActiveChange });
+		off.press({ key: "b", code: "KeyB" });
+		expect(onCutToolActiveChange).toHaveBeenLastCalledWith(true);
+		off.press({ key: "и", code: "KeyB" });
+		expect(onCutToolActiveChange).toHaveBeenCalledTimes(2);
+
+		const on = setup({
+			cutToolActive: true,
+			onCutToolActiveChange,
+			isTimelineFocusedRef: { current: true },
+		});
+		on.press({ key: "b", code: "KeyB" });
+		expect(onCutToolActiveChange).toHaveBeenLastCalledWith(false);
+		on.press({ key: "Escape", code: "Escape" });
+		expect(onCutToolActiveChange).toHaveBeenCalledTimes(4);
+		on.press({ key: "b", code: "KeyB", metaKey: true });
+		expect(on.params.handleSplitClip).toHaveBeenCalledOnce();
+		expect(onCutToolActiveChange).toHaveBeenCalledTimes(4);
 	});
 });

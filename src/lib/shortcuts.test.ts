@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	DEFAULT_SHORTCUTS,
+	getShortcutLetter,
 	matchesShortcut,
 	mergeWithDefaults,
 	serializeShortcuts,
@@ -75,27 +76,39 @@ it("recognizes a macOS Option letter when the shortcut emits a symbol", () => {
 		metaKey: false,
 		shiftKey: false,
 	} as KeyboardEvent;
-	expect(matchesShortcut(event, optionW, true)).toBe(false);
-	expect(matchesShortcut(event, optionW, true, "option")).toBe(true);
-	expect(matchesShortcut({ ...event, code: "KeyQ" }, optionW, true, "option")).toBe(false);
-	expect(matchesShortcut({ ...event, key: "z" }, optionW, true, "option")).toBe(false);
-	expect(matchesShortcut({ ...event, shiftKey: true }, optionW, true, "option")).toBe(false);
-	expect(matchesShortcut(event, { key: "∑", alt: true }, true)).toBe(true);
-	expect(matchesShortcut(event, optionW, false, "option")).toBe(false);
+	expect(matchesShortcut(event, optionW, true)).toBe(true);
+	expect(matchesShortcut(event, optionW, true, "literal")).toBe(false);
+	expect(matchesShortcut({ ...event, code: "KeyQ" }, optionW, true)).toBe(false);
+	expect(matchesShortcut({ ...event, shiftKey: true }, optionW, true)).toBe(false);
+	expect(matchesShortcut(event, { key: "∑", alt: true }, true, "literal")).toBe(true);
 });
 
-it("recognizes the primary clipboard letter on a non-Latin layout", () => {
-	const copy = { key: "c", ctrl: true };
-	const event = {
-		key: "с",
-		code: "KeyC",
-		ctrlKey: true,
+it("recognizes letter shortcuts by key position on a non-Latin layout", () => {
+	const russian = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
+	const cmdZ = { ...russian, key: "я", code: "KeyZ", metaKey: true } as KeyboardEvent;
+	expect(matchesShortcut(cmdZ, { key: "z", ctrl: true }, true)).toBe(true);
+	const q = { ...russian, key: "й", code: "KeyQ" } as KeyboardEvent;
+	expect(matchesShortcut(q, { key: "q" }, true)).toBe(true);
+	expect(matchesShortcut(q, { key: "w" }, true)).toBe(false);
+	const copy = { ...russian, key: "с", code: "KeyC", ctrlKey: true } as KeyboardEvent;
+	expect(matchesShortcut(copy, { key: "c", ctrl: true }, false)).toBe(true);
+	expect(matchesShortcut({ ...copy, altKey: true }, { key: "c", ctrl: true }, false)).toBe(false);
+});
+
+it("keeps a Latin layout's own letters instead of their key positions", () => {
+	// On AZERTY the key labelled Z sits where QWERTY has W.
+	const azertyZ = {
+		key: "z",
+		code: "KeyW",
+		metaKey: true,
+		ctrlKey: false,
 		altKey: false,
 		shiftKey: false,
 	} as KeyboardEvent;
-	expect(matchesShortcut(event, copy, false, "primary")).toBe(true);
-	expect(matchesShortcut({ ...event, altKey: true }, copy, false, "primary")).toBe(false);
-	expect(matchesShortcut({ ...event, ctrlKey: false }, copy, false, "primary")).toBe(false);
+	expect(matchesShortcut(azertyZ, { key: "z", ctrl: true }, true)).toBe(true);
+	expect(matchesShortcut(azertyZ, { key: "w", ctrl: true }, true)).toBe(false);
+	expect(getShortcutLetter({ key: "Я", code: "KeyZ" })).toBe("z");
+	expect(getShortcutLetter({ key: "1", code: "Digit1" })).toBeNull();
 });
 
 const providerHooks = vi.hoisted(() => {

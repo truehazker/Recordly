@@ -2,6 +2,7 @@ import { type RefObject, useEffect } from "react";
 import {
 	CLEAR_ALL_ZOOMS_SHORTCUT,
 	COPY_SELECTED_SHORTCUT,
+	isTextEntryTarget,
 	matchesShortcut,
 	PASTE_SHORTCUT,
 	type ShortcutBinding,
@@ -28,6 +29,8 @@ interface UseTimelineKeyboardShortcutsParams {
 	addKeyframe: () => void;
 	handleAddZoom: () => void;
 	handleSplitClip: () => void;
+	cutToolActive?: boolean;
+	onCutToolActiveChange?: (active: boolean) => void;
 	handleTrimStart?: () => void;
 	handleTrimEnd?: () => void;
 	handleAddAnnotation: () => void;
@@ -63,6 +66,8 @@ export function useTimelineKeyboardShortcuts({
 	addKeyframe,
 	handleAddZoom,
 	handleSplitClip,
+	cutToolActive = false,
+	onCutToolActiveChange,
 	handleTrimStart,
 	handleTrimEnd,
 	handleAddAnnotation,
@@ -83,14 +88,11 @@ export function useTimelineKeyboardShortcuts({
 			if (e.defaultPrevented || e.isComposing) return;
 			const eventTarget = e.target;
 			if (
-				eventTarget instanceof HTMLInputElement ||
-				eventTarget instanceof HTMLTextAreaElement ||
-				eventTarget instanceof HTMLSelectElement ||
+				isTextEntryTarget(eventTarget) ||
 				(eventTarget instanceof HTMLElement &&
-					(eventTarget.isContentEditable ||
-						eventTarget.closest(
-							'[data-recording-library], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
-						)))
+					eventTarget.closest(
+						'[data-recording-library], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+					))
 			) {
 				return;
 			}
@@ -133,17 +135,25 @@ export function useTimelineKeyboardShortcuts({
 				return;
 			}
 
+			if (e.key === "Escape" && cutToolActive) {
+				e.preventDefault();
+				onCutToolActiveChange?.(false);
+				return;
+			}
+
 			if (e.key === "Escape" && (selectAllBlocksActive || selectedZoomIds.length > 0)) {
 				e.preventDefault();
 				clearSelectedBlocks?.();
 				return;
 			}
 
-			// Keep literal bindings ahead of a physical-letter fallback for Option.
+			// A shortcut saved for the typed character wins over another's key position.
 			const matchesTrim = (binding: ShortcutBinding) =>
-				matchesShortcut(e, binding, isMac) ||
-				(matchesShortcut(e, binding, isMac, "option") &&
-					!Object.values(keyShortcuts).some((other) => matchesShortcut(e, other, isMac)));
+				matchesShortcut(e, binding, isMac, "literal") ||
+				(matchesShortcut(e, binding, isMac) &&
+					!Object.values(keyShortcuts).some((other) =>
+						matchesShortcut(e, other, isMac, "literal"),
+					));
 			// Trimming to the playhead works wherever the playhead was set, like Delete.
 			if (keyShortcuts.trimStart && matchesTrim(keyShortcuts.trimStart)) {
 				e.preventDefault();
@@ -153,6 +163,15 @@ export function useTimelineKeyboardShortcuts({
 			if (keyShortcuts.trimEnd && matchesTrim(keyShortcuts.trimEnd)) {
 				e.preventDefault();
 				if (!e.repeat) handleTrimEnd?.();
+				return;
+			}
+			if (
+				onCutToolActiveChange &&
+				keyShortcuts.cutTool &&
+				matchesTrim(keyShortcuts.cutTool)
+			) {
+				e.preventDefault();
+				if (!e.repeat) onCutToolActiveChange(!cutToolActive);
 				return;
 			}
 
@@ -177,7 +196,7 @@ export function useTimelineKeyboardShortcuts({
 			}
 
 			const isClipboardShortcut = (binding: ShortcutBinding) =>
-				matchesShortcut(e, binding, isMac, "primary") &&
+				matchesShortcut(e, binding, isMac) &&
 				!Object.values(keyShortcuts).some((other) => matchesShortcut(e, other, isMac));
 			if (
 				onCopySelectedRegion &&
@@ -242,6 +261,7 @@ export function useTimelineKeyboardShortcuts({
 		annotationCount,
 		clearAllZooms,
 		clearSelectedBlocks,
+		cutToolActive,
 		cycleAnnotationsAtCurrentTime,
 		deleteSelectedAnnotation,
 		deleteSelectedAudio,
@@ -258,6 +278,7 @@ export function useTimelineKeyboardShortcuts({
 		isMac,
 		isTimelineFocusedRef,
 		keyShortcuts,
+		onCutToolActiveChange,
 		onDuplicateSelectedRegion,
 		onCopySelectedRegion,
 		onPasteCopiedRegion,
