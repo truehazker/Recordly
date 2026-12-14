@@ -19,6 +19,7 @@ import type {
 } from "@/components/video-editor/types";
 import type { CaptionModelId } from "@/shared/captionModels";
 import { type AspectRatio } from "@/utils/aspectRatioUtils";
+import type { SourceAudioTrackMeta, SourceAudioTrackSettings } from "../audio/audioTypes";
 import type { CursorIdleHideSettings } from "../videoPlayback/cursorIdleVisibility";
 
 export interface SettingsPanelProps {
@@ -44,6 +45,11 @@ export interface SettingsPanelProps {
 	onResetClipAudio?: () => void;
 	onClipSpeedChange?: (speed: number) => void;
 	onClipMutedChange?: (muted: boolean) => void;
+	sourceAudioTrackMeta?: SourceAudioTrackMeta;
+	/** Effective settings of the selected clip, keyed by track id. */
+	sourceAudioTrackSettings?: SourceAudioTrackSettings;
+	onSourceAudioTrackVolumeChange?: (trackId: string, volume: number) => void;
+	onSourceAudioTrackNormalizeChange?: (trackId: string, normalize: boolean) => void;
 	onClipDelete?: (id: string) => void;
 	selectedAudioId?: string | null;
 	selectedAudioVolume?: number | null;
@@ -134,6 +140,8 @@ export interface SettingsPanelProps {
 	/** Padding the frame section resets to for this recording's capture kind. */
 	defaultPadding?: Padding;
 	cropRegion?: CropRegion;
+	/** The source video's pixel size, once it has loaded. */
+	sourceVideoSize?: { width: number; height: number };
 	onCropChange?: (region: CropRegion) => void;
 	aspectRatio: AspectRatio;
 	onAspectRatioChange?: (ratio: AspectRatio) => void;

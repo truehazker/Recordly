@@ -1,6 +1,7 @@
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import type { AspectRatio } from "@/utils/aspectRatioUtils";
 import { useClipAudioReset } from "../audio/useClipAudioReset";
+import type { useVideoEditorAudio } from "../audio/useVideoEditorAudio";
 import type { useAutoCaptionController } from "../captions/useAutoCaptionController";
 import type { useAnnotationRegionCommands } from "../hooks/useAnnotationRegionCommands";
 import type { useAudioRegionCommands } from "../hooks/useAudioRegionCommands";
@@ -22,6 +23,7 @@ type Input = {
 	activeEffectSection: EditorEffectSection;
 	appearance: ReturnType<typeof useAppearanceState>;
 	timeline: ReturnType<typeof useTimelineState>;
+	audio: ReturnType<typeof useVideoEditorAudio>;
 	zoomCommands: ReturnType<typeof useZoomRegionCommands>;
 	clipCommands: ReturnType<typeof useClipRegionCommands>;
 	audioCommands: ReturnType<typeof useAudioRegionCommands>;
@@ -33,6 +35,7 @@ type Input = {
 	currentTime: number;
 	isPlaying: boolean;
 	aspectRatio: AspectRatio;
+	sourceVideoSize?: { width: number; height: number };
 	setAspectRatio: Dispatch<SetStateAction<AspectRatio>>;
 	whisperExecutablePath: string | null;
 	whisperModelPath: string | null;
@@ -51,6 +54,7 @@ export function useEditorSettingsPanelProps(input: Input): ComponentProps<typeof
 		activeEffectSection,
 		appearance,
 		timeline,
+		audio,
 		zoomCommands,
 		clipCommands,
 		audioCommands,
@@ -62,6 +66,7 @@ export function useEditorSettingsPanelProps(input: Input): ComponentProps<typeof
 		currentTime,
 		isPlaying,
 		aspectRatio,
+		sourceVideoSize,
 		setAspectRatio,
 		whisperExecutablePath,
 		whisperModelPath,
@@ -105,6 +110,10 @@ export function useEditorSettingsPanelProps(input: Input): ComponentProps<typeof
 		selectedClipMuted: selectedClip?.muted ?? (timeline.selectedClipId ? false : null),
 		onClipSpeedChange: clipCommands.handleClipSpeedChange,
 		onClipMutedChange: clipCommands.handleClipMutedChange,
+		sourceAudioTrackMeta: audio.sourceAudioTrackMeta,
+		sourceAudioTrackSettings: audio.selectedClipSourceAudioTrackSettings,
+		onSourceAudioTrackVolumeChange: audio.onSelectedClipSourceAudioTrackVolumeChange,
+		onSourceAudioTrackNormalizeChange: audio.onSelectedClipSourceAudioTrackNormalizeChange,
 		onClipDelete: clipCommands.handleClipDelete,
 		selectedAudioId: timeline.selectedAudioId,
 		selectedAudioVolume: selectedAudio?.volume ?? null,
@@ -196,6 +205,7 @@ export function useEditorSettingsPanelProps(input: Input): ComponentProps<typeof
 		onPaddingChange: appearance.setPadding,
 		defaultPadding: getDefaultPaddingForCaptureSource(sessionCaptureSourceKind),
 		cropRegion: appearance.cropRegion,
+		sourceVideoSize,
 		onCropChange: appearance.setCropRegion,
 		aspectRatio,
 		onAspectRatioChange: setAspectRatio,

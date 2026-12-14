@@ -21,6 +21,7 @@ import { useAppearanceState } from "./state/useAppearanceState";
 import { useEditorUiState } from "./state/useEditorUiState";
 import { useProjectState } from "./state/useProjectState";
 import { useTimelineState } from "./state/useTimelineState";
+import { TimelineFrameRateContext } from "./timeline/core/timecode";
 import { useNvidiaCudaExportOptIn } from "./useNvidiaCudaExportOptIn";
 import { getEffectiveNativeAspectRatio } from "./videoPlayback/playbackTypes";
 
@@ -264,6 +265,7 @@ function VideoEditorContent() {
 
 	const editing = useTimelineEditingController({
 		t,
+		frameRate: mp4FrameRate,
 		shortcuts,
 		isMac,
 		timeline,
@@ -333,23 +335,20 @@ function VideoEditorContent() {
 		experimentalNvidiaCudaExport,
 		nvidiaCudaExportAvailable,
 	});
+	const previewVideo = videoPlaybackRef.current?.video;
+	const sourceVideoSize =
+		previewVideo && previewVideo.videoHeight > 0
+			? { width: previewVideo.videoWidth, height: previewVideo.videoHeight }
+			: undefined;
 	const previewAspectRatioValue = getAspectRatioValue(
 		aspectRatio,
-		(() => {
-			const previewVideo = videoPlaybackRef.current?.video;
-			if (previewVideo && previewVideo.videoHeight > 0) {
-				return getEffectiveNativeAspectRatio(
-					{ width: previewVideo.videoWidth, height: previewVideo.videoHeight },
-					cropRegion,
-				);
-			}
-			return 16 / 9;
-		})(),
+		sourceVideoSize ? getEffectiveNativeAspectRatio(sourceVideoSize, cropRegion) : 16 / 9,
 	);
 	const settingsPanelProps = useEditorSettingsPanelProps({
 		activeEffectSection,
 		appearance,
 		timeline,
+		audio,
 		zoomCommands,
 		clipCommands,
 		audioCommands,
@@ -361,6 +360,7 @@ function VideoEditorContent() {
 		currentTime,
 		isPlaying,
 		aspectRatio,
+		sourceVideoSize,
 		setAspectRatio,
 		whisperExecutablePath,
 		whisperModelPath,
@@ -374,27 +374,29 @@ function VideoEditorContent() {
 		handleClearWebcam,
 	});
 	return (
-		<EditorShell
-			t={t}
-			project={project}
-			appearance={appearance}
-			timeline={timeline}
-			ui={ui}
-			presets={presets}
-			projectController={projectController}
-			editing={editing}
-			exportController={exportController}
-			exportSettings={exportSettings}
-			exportSession={exportSession}
-			exportDimensions={exportDimensions}
-			settingsPanelProps={settingsPanelProps}
-			headerLeftControlsPaddingClass={headerLeftControlsPaddingClass}
-			hasCaptionsForSidecar={hasCaptionsForSidecar}
-			nvidiaCudaExportAvailable={nvidiaCudaExportAvailable}
-			experimentalNvidiaCudaExport={experimentalNvidiaCudaExport}
-			setExperimentalNvidiaCudaExport={setExperimentalNvidiaCudaExport}
-			effectiveShowCursor={effectiveShowCursor}
-			previewAspectRatioValue={previewAspectRatioValue}
-		/>
+		<TimelineFrameRateContext.Provider value={mp4FrameRate}>
+			<EditorShell
+				t={t}
+				project={project}
+				appearance={appearance}
+				timeline={timeline}
+				ui={ui}
+				presets={presets}
+				projectController={projectController}
+				editing={editing}
+				exportController={exportController}
+				exportSettings={exportSettings}
+				exportSession={exportSession}
+				exportDimensions={exportDimensions}
+				settingsPanelProps={settingsPanelProps}
+				headerLeftControlsPaddingClass={headerLeftControlsPaddingClass}
+				hasCaptionsForSidecar={hasCaptionsForSidecar}
+				nvidiaCudaExportAvailable={nvidiaCudaExportAvailable}
+				experimentalNvidiaCudaExport={experimentalNvidiaCudaExport}
+				setExperimentalNvidiaCudaExport={setExperimentalNvidiaCudaExport}
+				effectiveShowCursor={effectiveShowCursor}
+				previewAspectRatioValue={previewAspectRatioValue}
+			/>
+		</TimelineFrameRateContext.Provider>
 	);
 }

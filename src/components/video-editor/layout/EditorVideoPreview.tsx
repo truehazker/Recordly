@@ -135,7 +135,7 @@ export function EditorVideoPreview({
 			volume={
 				audio.shouldMutePreviewVideo || audio.isCurrentClipMuted
 					? 0
-					: Math.max(0, Math.min(1, previewVolume * audio.embeddedSourcePreviewGain))
+					: previewVolume * audio.embeddedSourcePreviewGain
 			}
 			suspendRendering={suspendRendering}
 			{...handlers}

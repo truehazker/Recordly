@@ -75,3 +75,33 @@ export const formatShortcut = async (keys: string[]): Promise<string> => {
 		})
 		.join(" + ");
 };
+
+let macosMajorVersion: Promise<number | null> | null = null;
+
+/** The running macOS major version, or null elsewhere or when the browser hides it. */
+export function getMacosMajorVersion(): Promise<number | null> {
+	macosMajorVersion ??= (async () => {
+		const userAgentData = (
+			navigator as Navigator & {
+				userAgentData?: {
+					platform?: string;
+					getHighEntropyValues?: (
+						hints: string[],
+					) => Promise<{ platformVersion?: string }>;
+				};
+			}
+		).userAgentData;
+		if (!/mac/i.test(userAgentData?.platform ?? "") || !userAgentData?.getHighEntropyValues)
+			return null;
+		try {
+			const { platformVersion } = await userAgentData.getHighEntropyValues([
+				"platformVersion",
+			]);
+			const major = Number.parseInt(platformVersion ?? "", 10);
+			return Number.isFinite(major) && major > 0 ? major : null;
+		} catch {
+			return null;
+		}
+	})();
+	return macosMajorVersion;
+}

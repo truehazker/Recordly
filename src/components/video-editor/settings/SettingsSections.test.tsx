@@ -17,11 +17,11 @@ import { SliderControl } from "../SliderControl";
 import {
 	type CropRegion,
 	DEFAULT_AUTO_CAPTION_SETTINGS,
-	DEFAULT_WEBCAM_ROUNDNESS,
-	DEFAULT_WEBCAM_SIZE,
+	WEBCAM_SHAPE_PRESETS,
 	type WebcamOverlaySettings,
 } from "../types";
 import { WebcamCropControl } from "../WebcamCropControl";
+import { WebcamShapePicker } from "../WebcamShapePicker";
 import { CaptionGenerationSettings } from "./CaptionGenerationSettings";
 import { CursorClickEffectCards } from "./CursorAppearancePreviews";
 import { WebcamSettings } from "./WebcamSettings";
@@ -61,7 +61,7 @@ function webcamView(overrides: Partial<ComponentProps<typeof WebcamSettings>> = 
 		...DEFAULT_EDITOR_PREFERENCES.webcam,
 		enabled: true,
 		sourcePath: "/recordings/camera.mp4",
-		shape: "squircle",
+		...WEBCAM_SHAPE_PRESETS.squircle,
 		width: 40,
 		height: 40,
 		size: 40,
@@ -96,13 +96,13 @@ beforeEach(() => {
 });
 
 describe("webcam settings controls", () => {
-	it("keeps geometry sliders in Advanced without changing the selected shape", () => {
-		for (const shape of ["circle", "squircle", "rectangle"] as const) {
+	it("keeps geometry sliders in Advanced, including the corners of every shape", () => {
+		for (const preset of ["circle", "squircle", "rectangle"] as const) {
 			const webcam = {
 				...DEFAULT_EDITOR_PREFERENCES.webcam,
 				enabled: true,
 				sourcePath: "/camera.mp4",
-				shape,
+				...WEBCAM_SHAPE_PRESETS[preset],
 				roundness: 69,
 			};
 			const basic = webcamView({ advanced: false, webcam });
@@ -112,52 +112,64 @@ describe("webcam settings controls", () => {
 			expect(labels).not.toContain("Webcam Width");
 			expect(labels).not.toContain("Webcam Height");
 			expect(labels).not.toContain("effects.webcamRoundness");
+			expect(labels).not.toContain("effects.webcamCornerSmoothing");
 			const advanced = webcamView({ advanced: true, webcam });
 			expect(
 				control(advanced, SliderControl, (props) => props.label === "Webcam Width").value,
 			).toBe(webcam.width);
-			if (shape !== "circle")
-				expect(
-					control(
-						advanced,
-						SliderControl,
-						(props) => props.label === "effects.webcamRoundness",
-					).value,
-				).toBe(69);
+			expect(
+				control(
+					advanced,
+					SliderControl,
+					(props) => props.label === "effects.webcamRoundness",
+				).value,
+			).toBe(69);
+			expect(
+				control(
+					advanced,
+					SliderControl,
+					(props) => props.label === "effects.webcamCornerSmoothing",
+				).value,
+			).toBe(webcam.cornerSmoothing);
 		}
 	});
 
 	it.each([
-		["rectangle", 35, 16 / 9],
-		["squircle", DEFAULT_WEBCAM_SIZE, 1],
-	] as const)("applies %s preset dimensions and roundness while keeping footage and timing", (shape, height, aspect) => {
+		"circle",
+		"squircle",
+		"rectangle",
+	] as const)("applies the %s preset's geometry while keeping footage and timing", (preset) => {
 		const onWebcamChange = vi.fn();
 		const tree = webcamView({
 			onWebcamChange,
 			webcam: {
 				...DEFAULT_EDITOR_PREFERENCES.webcam,
 				enabled: true,
-				shape: shape === "rectangle" ? "squircle" : "rectangle",
-				roundness: 100,
+				width: 30,
+				height: 60,
+				roundness: 69,
+				cornerSmoothing: 100,
 				sourcePath: "/recordings/camera.mp4",
 				timeOffsetMs: 75,
 				visibleRanges: [{ startMs: 100, endMs: 2500 }],
 			},
 		});
-		control(tree, ChoiceGroup, (props) => props["aria-label"] === "Shape").onValueChange?.(
-			shape,
-		);
+		expect(control(tree, WebcamShapePicker).value).toBeNull();
+		control(tree, WebcamShapePicker).onChange(preset);
+		const geometry = WEBCAM_SHAPE_PRESETS[preset];
 		expect(onWebcamChange).toHaveBeenLastCalledWith(
 			expect.objectContaining({
-				shape,
-				roundness: DEFAULT_WEBCAM_ROUNDNESS,
+				...geometry,
+				size: geometry.width,
 				sourcePath: "/recordings/camera.mp4",
-				width: expect.closeTo(height * aspect, 4),
-				height,
 				timeOffsetMs: 75,
 				visibleRanges: [{ startMs: 100, endMs: 2500 }],
 			}),
 		);
+	});
+
+	it("selects the preset the camera still matches after a resize", () => {
+		expect(control(webcamView(), WebcamShapePicker).value).toBe("squircle");
 	});
 
 	it("changes width and legacy size together while preserving footage and timing", () => {

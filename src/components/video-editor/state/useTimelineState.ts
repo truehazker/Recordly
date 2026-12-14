@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SourceAudioTrackSettings } from "../audio/audioTypes";
+import type { SourceAudioTrackSettings, SourceAudioTrackVolumes } from "../audio/audioTypes";
 import type {
 	AnnotationRegion,
 	AudioRegion,
@@ -32,8 +32,12 @@ export function useTimelineState() {
 	>({});
 	const [defaultSourceAudioTrackSettings, setDefaultSourceAudioTrackSettings] =
 		useState<SourceAudioTrackSettings>({});
+	const [sourceAudioTrackVolumes, setSourceAudioTrackVolumes] = useState<SourceAudioTrackVolumes>(
+		{},
+	);
 	const [sourceAudioFallbackRefreshKey, setSourceAudioFallbackRefreshKey] = useState(0);
 	const [hasClipSourceAudio, setHasClipSourceAudio] = useState(false);
+	const [cutToolActive, setCutToolActive] = useState(false);
 	const [autoCaptions, setAutoCaptions] = useState<CaptionCue[]>([]);
 	const [autoCaptionSettings, setAutoCaptionSettings] = useState<AutoCaptionSettings>(
 		DEFAULT_AUTO_CAPTION_SETTINGS,
@@ -70,10 +74,14 @@ export function useTimelineState() {
 		setSourceAudioTrackSettingsByClip,
 		defaultSourceAudioTrackSettings,
 		setDefaultSourceAudioTrackSettings,
+		sourceAudioTrackVolumes,
+		setSourceAudioTrackVolumes,
 		sourceAudioFallbackRefreshKey,
 		setSourceAudioFallbackRefreshKey,
 		hasClipSourceAudio,
 		setHasClipSourceAudio,
+		cutToolActive,
+		setCutToolActive,
 		autoCaptions,
 		setAutoCaptions,
 		autoCaptionSettings,
