@@ -118,10 +118,6 @@ export function normalizeProjectTimeline(editor: Partial<ProjectEditorState>) {
 						sourceMaxMs,
 						speed: isFiniteNumber(region.speed) && region.speed > 0 ? region.speed : 1,
 						muted: typeof region.muted === "boolean" ? region.muted : false,
-						showSourceAudio:
-							typeof region.showSourceAudio === "boolean"
-								? region.showSourceAudio
-								: false,
 					};
 				})
 		: [];

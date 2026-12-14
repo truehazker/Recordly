@@ -121,10 +121,9 @@ test("dismissing the Wayland portal cleans up without a second prompt or alert",
 		};
 	});
 	await page.goto("/?windowType=hud-overlay");
-	await expect(page.getByRole("button", { name: "Choose recording source" })).toContainText(
-		"System picker",
-		{ timeout: 15000 },
-	);
+	await expect(
+		page.getByRole("button", { name: "Choose recording source" }),
+	).toHaveAccessibleDescription("System picker", { timeout: 15000 });
 	await page.getByRole("button", { name: "Record", exact: true }).click();
 	await expect(page.locator("html")).toHaveAttribute("data-startup-finished", "true");
 	await expect(page.locator("html")).toHaveAttribute("data-portal-calls", "1");

@@ -6,13 +6,9 @@ const DEFAULT_RECORDING_HUD_OFFSET = { x: 0, y: 0 };
 
 export function useHudBarDrag({
 	hudBarRef,
-	docked = false,
 	dragX11Window = false,
 }: {
-	hudContentRef: RefObject<HTMLDivElement | null>;
 	hudBarRef: RefObject<HTMLDivElement | null>;
-	recordingWebcamPreviewContainerRef: RefObject<HTMLDivElement | null>;
-	docked?: boolean;
 	dragX11Window?: boolean;
 }) {
 	const [recordingHudOffset, setRecordingHudOffset] = useState(DEFAULT_RECORDING_HUD_OFFSET);
@@ -40,13 +36,13 @@ export function useHudBarDrag({
 
 	useEffect(() => {
 		recordingHudOffsetRef.current = recordingHudOffset;
-		if (!docked && !isHudDraggingRef.current && hudBarTransformRef.current) {
+		if (!isHudDraggingRef.current && hudBarTransformRef.current) {
 			hudBarTransformRef.current.style.transform = `translate3d(${recordingHudOffset.x}px, ${recordingHudOffset.y}px, 0)`;
 		}
-	}, [recordingHudOffset, docked]);
+	}, [recordingHudOffset]);
 
 	const keepHudBarInsideViewport = useCallback(() => {
-		if (docked || isHudDraggingRef.current || !hudBarRef.current) {
+		if (isHudDraggingRef.current || !hudBarRef.current) {
 			return;
 		}
 
@@ -67,7 +63,7 @@ export function useHudBarDrag({
 			hudBarTransformRef.current.style.transform = `translate3d(${nextOffset.x}px, ${nextOffset.y}px, 0)`;
 		}
 		setRecordingHudOffset(nextOffset);
-	}, [hudBarRef, docked]);
+	}, [hudBarRef]);
 
 	useEffect(() => {
 		const resizeObserver =
@@ -87,7 +83,7 @@ export function useHudBarDrag({
 
 	const handleHudBarPointerDown = useCallback(
 		(event: PointerEvent<HTMLDivElement>) => {
-			if (event.button !== 0 || hudDragStartRef.current || !hudBarRef.current || docked) {
+			if (event.button !== 0 || hudDragStartRef.current || !hudBarRef.current) {
 				return;
 			}
 			if (
@@ -124,7 +120,7 @@ export function useHudBarDrag({
 				window.electronAPI?.hudOverlayDrag?.("start", event.screenX, event.screenY);
 			}
 		},
-		[hudBarRef, docked, dragX11Window],
+		[hudBarRef, dragX11Window],
 	);
 
 	const handleHudBarPointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {

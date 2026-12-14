@@ -84,6 +84,30 @@ describe("saved editor history", () => {
 		expect(restored.future).toHaveLength(1);
 	});
 
+	it("restores track volume undo, including history saved before track volumes existed", () => {
+		const loud = normalizeProjectEditor({
+			...editor("Same"),
+			sourceAudioTrackVolumes: { mic: 2 },
+		});
+		const stack = createEditorHistoryStack();
+		recordEditorHistorySnapshot(stack, createProjectHistorySnapshot(editor("Same")));
+		recordEditorHistorySnapshot(stack, createProjectHistorySnapshot(loud));
+		const restored = restoreEditorHistory(
+			JSON.parse(JSON.stringify(persistEditorHistory(stack))),
+			loud,
+		);
+		expect(
+			undoEditorHistoryStack(restored, restored.current!)?.sourceAudioTrackVolumes,
+		).toEqual({});
+
+		const older = JSON.parse(JSON.stringify(persistEditorHistory(stack)));
+		for (const snapshot of [older.current, ...older.past])
+			delete snapshot.sourceAudioTrackVolumes;
+		const legacy = restoreEditorHistory(older, editor("Same"));
+		expect(legacy.past).toHaveLength(1);
+		expect(legacy.current?.sourceAudioTrackVolumes).toEqual({});
+	});
+
 	it.each([
 		undefined,
 		null,

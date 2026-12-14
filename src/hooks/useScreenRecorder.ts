@@ -1,3 +1,4 @@
+import type { EchoCancellationMode, SystemAudioApp } from "@/shared/recordingAudio";
 import { useRecorderCaptureSetup } from "./useRecorderCaptureSetup";
 import { useRecorderClock } from "./useRecorderClock";
 import { useRecorderControls } from "./useRecorderControls";
@@ -46,6 +47,10 @@ type UseScreenRecorderReturn = {
 	setMicrophoneDeviceId: (deviceId: string | undefined) => void;
 	systemAudioEnabled: boolean;
 	setSystemAudioEnabled: (enabled: boolean) => void;
+	systemAudioApp: SystemAudioApp | null;
+	setSystemAudioApp: (app: SystemAudioApp | null) => void;
+	echoCancellation: EchoCancellationMode;
+	setEchoCancellation: (mode: EchoCancellationMode) => void;
 	webcamEnabled: boolean;
 	webcamRecordingError: string | null;
 	setWebcamEnabled: (enabled: boolean) => void;
@@ -94,6 +99,10 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		persistMicrophoneDeviceId,
 		systemAudioEnabled,
 		persistSystemAudioEnabled,
+		systemAudioApp,
+		persistSystemAudioApp,
+		echoCancellation,
+		persistEchoCancellation,
 		webcamEnabled,
 		webcamRecordingError,
 		persistWebcamEnabled,
@@ -122,6 +131,10 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		setMicrophoneDeviceId: persistMicrophoneDeviceId,
 		systemAudioEnabled,
 		setSystemAudioEnabled: persistSystemAudioEnabled,
+		systemAudioApp,
+		setSystemAudioApp: persistSystemAudioApp,
+		echoCancellation,
+		setEchoCancellation: persistEchoCancellation,
 		webcamEnabled,
 		webcamRecordingError,
 		setWebcamEnabled: persistWebcamEnabled,

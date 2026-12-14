@@ -1,6 +1,7 @@
 import { Rectangle } from "pixi.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { enablePitchPreservingPlayback } from "@/lib/mediaTiming";
+import { applyPreviewGain, clampGain } from "../audio/previewGain";
 import { type ZoomDepth, type ZoomFocus, type ZoomRegion } from "../types";
 import { clampFocusToStage as clampFocusToStageUtil } from "./focusUtils";
 import { layoutVideoContent as layoutVideoContentUtil } from "./layoutUtils";
@@ -319,9 +320,8 @@ export function usePlaybackLayout(input: usePlaybackLayoutInput) {
 		if (!video) return;
 
 		enablePitchPreservingPlayback(video);
-		const nextVolume = Math.max(0, Math.min(1, volume));
-		video.volume = nextVolume;
-		video.muted = nextVolume <= 0.001;
+		applyPreviewGain(video, volume);
+		video.muted = clampGain(volume) <= 0.001;
 	}, [volume, videoRef]);
 
 	useEffect(() => {

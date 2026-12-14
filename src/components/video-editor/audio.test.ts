@@ -63,14 +63,14 @@ describe("Audio path handling", () => {
 });
 
 describe("Audio region normalization", () => {
-	describe("volume is clamped to [0, 1]", () => {
-		it("should clamp volume > 1 down to 1", () => {
+	describe("volume is never negative and boosts are kept", () => {
+		it("should keep a boost above 100%", () => {
 			const result = normalizeProjectEditor({
 				audioRegions: [
 					{ id: "audio-1", startMs: 0, endMs: 1000, audioPath: "/test.mp3", volume: 5 },
 				],
 			} as any);
-			expect(result.audioRegions[0].volume).toBe(1);
+			expect(result.audioRegions[0].volume).toBe(5);
 		});
 
 		it("should clamp negative volume to 0", () => {

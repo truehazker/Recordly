@@ -6,7 +6,9 @@ test("zoom hover, adaptive lanes, clip edges, volume and playhead", async ({ pag
 	await installDesktopBridge(page, "filmstrip.mp4");
 	await page.goto("/?windowType=editor");
 	const clip = page.locator('[data-variant="clip"]');
-	await expect(clip.locator("img").first()).toBeVisible({ timeout: 20000 });
+	await expect(clip.locator("[data-source-ms][data-loaded]").first()).toBeVisible({
+		timeout: 20000,
+	});
 	const scroll = page.getByTestId("timeline-scroll");
 	const zoomRow = page.locator('[data-timeline-row="row-zoom"]');
 	const clipRow = page.locator('[data-timeline-row="row-clip"]');
@@ -27,7 +29,7 @@ test("zoom hover, adaptive lanes, clip edges, volume and playhead", async ({ pag
 	const zoom = page.locator('[data-variant="zoom"]');
 	await expect(zoom).toHaveCount(1);
 	expect((await zoom.boundingBox())!.width).toBeCloseTo(hoverPreview.width, 0);
-	await expect(zoom.locator(".timeline-block")).toHaveCSS("background-image", "none");
+	await expect(zoom.locator(".timeline-block")).toHaveCSS("background-image", /^linear-gradient/);
 	const normalHeight = (await zoomRow.boundingBox())!.height;
 	await scroll.click({ position: { x: 600, y: 5 } });
 	await page.keyboard.press("a");
@@ -65,21 +67,9 @@ test("zoom hover, adaptive lanes, clip edges, volume and playhead", async ({ pag
 	await page.mouse.up();
 	await expect(clip).not.toHaveAttribute("aria-label", beforeLabel!);
 	expect((await clip.boundingBox())!.x).toBeCloseTo(before.x, 0);
-	await page.getByRole("button", { name: "Preview volume", exact: true }).click();
-	const dialog = page.getByRole("dialog", { name: "Preview volume" });
-	await expect(dialog).toBeVisible();
-	const volume = dialog.getByRole("slider");
-	await volume.focus();
-	await page.keyboard.press("ArrowDown");
-	await expect(volume).toHaveValue("0.99");
-	expect((await dialog.boundingBox())!.y + (await dialog.boundingBox())!.height).toBeLessThan(
-		(await page.getByRole("button", { name: "Preview volume", exact: true }).boundingBox())!.y,
-	);
-	await page.keyboard.press("Escape");
-	await expect(dialog).toHaveCount(0);
 	const cap = page.getByTestId("playhead-cap");
 	await cap.hover();
-	await expect(cap).toHaveCSS("width", "68px");
+	await expect(cap).toHaveCSS("width", "80px");
 	await expect(cap.locator("span")).toHaveCSS("opacity", "1");
 	await expect(page.getByTestId("timeline-playhead").locator(":scope > div")).toHaveCSS(
 		"box-shadow",

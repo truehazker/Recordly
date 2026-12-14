@@ -1,28 +1,49 @@
 import { type PointerEvent, useCallback, useEffect, useRef } from "react";
+import type { WebcamCorner } from "../../video-editor/types";
+import { getFloatingWebcamReleaseCorner } from "../floatingWebcamPreview";
 import { getHudInteractiveBounds, isPointerOverHudSurface } from "../hudMousePassthrough";
-import {
-	DEFAULT_WEBCAM_PREVIEW_OFFSET,
-	type useWebcamPreviewGeometry,
-} from "./useWebcamPreviewGeometry";
+import type { useWebcamPreviewGeometry, WebcamPreviewPoint } from "./useWebcamPreviewGeometry";
 
 const WEBCAM_PREVIEW_DRAG_THRESHOLD = 6;
+// Only the last moments of a drag describe the throw; older moves are stale.
+const WEBCAM_PREVIEW_VELOCITY_WINDOW_MS = 100;
 
-/** Coordinates camera dragging, pointer capture, and cursor restoration. */
+interface PointerSample {
+	clientX: number;
+	clientY: number;
+	time: number;
+}
+
+function getReleaseVelocity(samples: PointerSample[], releaseTime: number): WebcamPreviewPoint {
+	const recent = samples.filter(
+		(sample) => releaseTime - sample.time <= WEBCAM_PREVIEW_VELOCITY_WINDOW_MS,
+	);
+	const first = recent[0];
+	const last = recent[recent.length - 1];
+	const seconds = first && last ? (last.time - first.time) / 1000 : 0;
+	if (!first || !last || seconds <= 0) return { x: 0, y: 0 };
+	return {
+		x: (last.clientX - first.clientX) / seconds,
+		y: (last.clientY - first.clientY) / seconds,
+	};
+}
+
+/** Drags the floating camera 1:1 and throws it to the corner its momentum points at. */
 export function useWebcamPreviewPointer({
-	webcamEnabled,
 	showRecordingWebcamPreview,
+	onCornerChange,
 	geometry,
 }: {
-	webcamEnabled: boolean;
 	showRecordingWebcamPreview: boolean;
+	onCornerChange: (corner: WebcamCorner) => void;
 	geometry: ReturnType<typeof useWebcamPreviewGeometry>;
 }) {
 	const {
-		webcamPreviewOffsetRef,
-		setWebcamPreviewOffset,
 		recordingWebcamPreviewContainerRef,
-		getDockBounds,
-		keepDockInsideViewport,
+		webcamPreviewPositionRef,
+		setWebcamPreviewPosition,
+		stopWebcamPreviewSnap,
+		snapWebcamPreviewToCorner,
 	} = geometry;
 	const previewDragMoveRafRef = useRef<number | null>(null);
 	const previewDragPendingPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
@@ -30,13 +51,9 @@ export function useWebcamPreviewPointer({
 		pointerId: number;
 		startX: number;
 		startY: number;
-		originX: number;
-		originY: number;
-		initialLeft: number;
-		initialTop: number;
-		previewWidth: number;
-		previewHeight: number;
+		origin: WebcamPreviewPoint;
 		dragging: boolean;
+		samples: PointerSample[];
 	} | null>(null);
 	const isWebcamPreviewDraggingRef = useRef(false);
 	const lastPreviewPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
@@ -84,25 +101,21 @@ export function useWebcamPreviewPointer({
 		if (!showRecordingWebcamPreview) restorePreviewCursor();
 	}, [showRecordingWebcamPreview, restorePreviewCursor]);
 
-	useEffect(() => {
-		if (!webcamEnabled) {
-			webcamPreviewOffsetRef.current = DEFAULT_WEBCAM_PREVIEW_OFFSET;
-			setWebcamPreviewOffset(DEFAULT_WEBCAM_PREVIEW_OFFSET);
-			if (recordingWebcamPreviewContainerRef.current) {
-				recordingWebcamPreviewContainerRef.current.style.transform = "translate(0px, 0px)";
+	const restorePassthroughUnlessHovered = useCallback(
+		(pointer: { clientX: number; clientY: number } | null) => {
+			if (
+				pointer &&
+				!isPointerOverHudSurface(
+					getHudInteractiveBounds(document),
+					pointer.clientX,
+					pointer.clientY,
+				)
+			) {
+				window.electronAPI?.hudOverlaySetIgnoreMouse?.(true);
 			}
-			webcamPreviewDragStartRef.current = null;
-			lastPreviewPointerRef.current = null;
-			isWebcamPreviewDraggingRef.current = false;
-			restorePreviewCursor();
-		}
-	}, [
-		webcamEnabled,
-		restorePreviewCursor,
-		webcamPreviewOffsetRef,
-		setWebcamPreviewOffset,
-		recordingWebcamPreviewContainerRef,
-	]);
+		},
+		[],
+	);
 
 	const handleWebcamPreviewPointerDown = useCallback(
 		(event: PointerEvent<HTMLDivElement>) => {
@@ -115,9 +128,8 @@ export function useWebcamPreviewPointer({
 				return;
 			}
 
-			keepDockInsideViewport();
-			const previewRect = getDockBounds(true) ?? event.currentTarget.getBoundingClientRect();
-
+			// Catching the camera mid-snap holds it where it is on screen.
+			stopWebcamPreviewSnap();
 			event.preventDefault();
 			setPreviewCursor("grabbing");
 			lastPreviewPointerRef.current = { clientX: event.clientX, clientY: event.clientY };
@@ -126,43 +138,28 @@ export function useWebcamPreviewPointer({
 				pointerId: event.pointerId,
 				startX: event.clientX,
 				startY: event.clientY,
-				originX: webcamPreviewOffsetRef.current.x,
-				originY: webcamPreviewOffsetRef.current.y,
-				initialLeft: previewRect.left,
-				initialTop: previewRect.top,
-				previewWidth: previewRect.width,
-				previewHeight: previewRect.height,
+				origin: { ...webcamPreviewPositionRef.current },
 				dragging: false,
+				samples: [],
 			};
 			event.currentTarget.setPointerCapture(event.pointerId);
 		},
-		[setPreviewCursor, getDockBounds, keepDockInsideViewport, webcamPreviewOffsetRef],
+		[setPreviewCursor, stopWebcamPreviewSnap, webcamPreviewPositionRef],
 	);
 
 	const applyWebcamPreviewDragPosition = useCallback(
 		(clientX: number, clientY: number) => {
 			const dragState = webcamPreviewDragStartRef.current;
-			if (!dragState) return;
-
-			// All coordinates are relative to the HUD viewport, including on scaled displays.
-			const left = Math.min(
-				Math.max(0, dragState.initialLeft + clientX - dragState.startX),
-				Math.max(0, window.innerWidth - dragState.previewWidth),
-			);
-			const top = Math.min(
-				Math.max(0, dragState.initialTop + clientY - dragState.startY),
-				Math.max(0, window.innerHeight - dragState.previewHeight),
-			);
-			const nextOffset = {
-				x: dragState.originX + left - dragState.initialLeft,
-				y: dragState.originY + top - dragState.initialTop,
-			};
-			webcamPreviewOffsetRef.current = nextOffset;
-			if (recordingWebcamPreviewContainerRef.current) {
-				recordingWebcamPreviewContainerRef.current.style.transform = `translate(${nextOffset.x}px, ${nextOffset.y}px)`;
-			}
+			const container = recordingWebcamPreviewContainerRef.current;
+			if (!dragState || !container) return;
+			const maxX = Math.max(0, window.innerWidth - container.offsetWidth);
+			const maxY = Math.max(0, window.innerHeight - container.offsetHeight);
+			setWebcamPreviewPosition({
+				x: Math.min(Math.max(0, dragState.origin.x + clientX - dragState.startX), maxX),
+				y: Math.min(Math.max(0, dragState.origin.y + clientY - dragState.startY), maxY),
+			});
 		},
-		[webcamPreviewOffsetRef, recordingWebcamPreviewContainerRef],
+		[recordingWebcamPreviewContainerRef, setWebcamPreviewPosition],
 	);
 
 	const handleWebcamPreviewPointerMove = useCallback(
@@ -182,6 +179,11 @@ export function useWebcamPreviewPointer({
 
 			dragState.dragging = true;
 			isWebcamPreviewDraggingRef.current = true;
+			dragState.samples.push({
+				clientX: event.clientX,
+				clientY: event.clientY,
+				time: event.timeStamp,
+			});
 			previewDragPendingPointerRef.current = {
 				clientX: event.clientX,
 				clientY: event.clientY,
@@ -220,36 +222,44 @@ export function useWebcamPreviewPointer({
 			isWebcamPreviewDraggingRef.current = false;
 			restorePreviewCursor();
 			lastPreviewPointerRef.current = null;
-			setWebcamPreviewOffset({ ...webcamPreviewOffsetRef.current });
 			if (event.currentTarget.hasPointerCapture(event.pointerId)) {
 				event.currentTarget.releasePointerCapture(event.pointerId);
 			}
-			if (
-				releasePointer &&
-				!isPointerOverHudSurface(
-					getHudInteractiveBounds(document),
-					releasePointer.clientX,
-					releasePointer.clientY,
-				)
-			) {
-				window.electronAPI?.hudOverlaySetIgnoreMouse?.(true);
+			const container = recordingWebcamPreviewContainerRef.current;
+			if (!dragState.dragging || !container) {
+				restorePassthroughUnlessHovered(releasePointer);
+				return;
 			}
+			const velocity =
+				event.type === "pointerup"
+					? getReleaseVelocity(dragState.samples, event.timeStamp)
+					: { x: 0, y: 0 };
+			const corner = getFloatingWebcamReleaseCorner(
+				webcamPreviewPositionRef.current,
+				velocity,
+				{ width: container.offsetWidth, height: container.offsetHeight },
+				{ width: window.innerWidth, height: window.innerHeight },
+			);
+			// The camera leaves the pointer behind, so check passthrough where it lands.
+			snapWebcamPreviewToCorner(corner, velocity, () =>
+				restorePassthroughUnlessHovered(releasePointer),
+			);
+			onCornerChange(corner);
 		},
 		[
 			applyWebcamPreviewDragPosition,
+			onCornerChange,
+			recordingWebcamPreviewContainerRef,
+			restorePassthroughUnlessHovered,
 			restorePreviewCursor,
-			setWebcamPreviewOffset,
-			webcamPreviewOffsetRef,
+			snapWebcamPreviewToCorner,
+			webcamPreviewPositionRef,
 		],
 	);
 
 	useEffect(() => {
 		const releaseOnBlur = () => {
 			const drag = webcamPreviewDragStartRef.current;
-			if (drag) {
-				setWebcamPreviewOffset({ ...webcamPreviewOffsetRef.current });
-				window.electronAPI?.hudOverlaySetIgnoreMouse?.(true);
-			}
 			if (previewDragMoveRafRef.current !== null)
 				cancelAnimationFrame(previewDragMoveRafRef.current);
 			previewDragMoveRafRef.current = null;
@@ -258,10 +268,21 @@ export function useWebcamPreviewPointer({
 			lastPreviewPointerRef.current = null;
 			isWebcamPreviewDraggingRef.current = false;
 			const target = recordingWebcamPreviewContainerRef.current;
-			const pointerId = drag?.pointerId;
-			if (pointerId !== undefined && target?.hasPointerCapture(pointerId))
-				target.releasePointerCapture(pointerId);
+			if (drag && target?.hasPointerCapture(drag.pointerId))
+				target.releasePointerCapture(drag.pointerId);
 			restorePreviewCursor();
+			if (drag?.dragging) {
+				// A drag abandoned by focus loss still ends in a corner.
+				const corner = getFloatingWebcamReleaseCorner(
+					webcamPreviewPositionRef.current,
+					{ x: 0, y: 0 },
+					{ width: target?.offsetWidth ?? 0, height: target?.offsetHeight ?? 0 },
+					{ width: window.innerWidth, height: window.innerHeight },
+				);
+				snapWebcamPreviewToCorner(corner, { x: 0, y: 0 }, () => undefined);
+				onCornerChange(corner);
+			}
+			if (drag) window.electronAPI?.hudOverlaySetIgnoreMouse?.(true);
 		};
 		window.addEventListener("blur", releaseOnBlur);
 		return () => {
@@ -269,10 +290,11 @@ export function useWebcamPreviewPointer({
 			restorePreviewCursor();
 		};
 	}, [
-		restorePreviewCursor,
-		setWebcamPreviewOffset,
-		webcamPreviewOffsetRef,
+		onCornerChange,
 		recordingWebcamPreviewContainerRef,
+		restorePreviewCursor,
+		snapWebcamPreviewToCorner,
+		webcamPreviewPositionRef,
 	]);
 
 	useEffect(() => {

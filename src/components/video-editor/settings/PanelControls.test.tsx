@@ -26,6 +26,7 @@ import { CropSettings } from "./CropSettings";
 import { ExportChoices } from "./ExportChoices";
 import { SettingsPanelShell, settingsPanelShellKeys } from "./SettingsPanelShell";
 import { pickSettingsProps, resolveSettingsPanelProps } from "./settingsPanelDefaults";
+import { VolumeControl } from "./VolumeControl";
 import { ZoomSettings, zoomSettingsKeys } from "./ZoomSettings";
 
 vi.mock("@/contexts/I18nContext", () => ({
@@ -166,6 +167,39 @@ it("clamps the preview speed while keeping unsupported saved speed visible and a
 	expect(onClipSpeedChange).toHaveBeenCalledWith(2);
 	expect(onClipMutedChange).toHaveBeenCalledWith(true);
 	expect(onResetClipAudio).toHaveBeenCalledOnce();
+});
+
+it("names each recorded audio track's volume and normalize controls", () => {
+	const onSourceAudioTrackVolumeChange = vi.fn(),
+		onSourceAudioTrackNormalizeChange = vi.fn();
+	const props = panel({
+		sourceAudioTrackMeta: [
+			{ id: "system", label: "Source System" },
+			{ id: "mic", label: "Source Mic" },
+		],
+		sourceAudioTrackSettings: { mic: { volume: 0.4, normalize: true } },
+		onSourceAudioTrackVolumeChange,
+		onSourceAudioTrackNormalizeChange,
+	});
+	const tree = renderWithHooks(() =>
+		ClipSettings({
+			...pickSettingsProps(props, clipSettingsKeys),
+			clipSpeedRange: { min: 0.5, max: 4 },
+		}),
+	);
+	const mic = control(tree, VolumeControl, (volume) => volume.label === "Source Mic");
+	expect(mic.value).toBe(0.4);
+	expect(control(tree, VolumeControl, (volume) => volume.label === "Source System").value).toBe(
+		1,
+	);
+	const micNormalize = control(tree, Switch, (toggle) =>
+		String(toggle["aria-label"]).endsWith("Source Mic"),
+	);
+	expect(micNormalize.checked).toBe(true);
+	mic.onChange(0.75);
+	micNormalize.onCheckedChange?.(false);
+	expect(onSourceAudioTrackVolumeChange).toHaveBeenCalledWith("mic", 0.75);
+	expect(onSourceAudioTrackNormalizeChange).toHaveBeenCalledWith("mic", false);
 });
 
 it("resets volume and normalization together", () => {

@@ -49,7 +49,8 @@ range; it never seeks the playback element. Zooms use a compact lane with labels
 that adapt to block width. The ruler chooses tick density from available width,
 and the red playhead has a white centre line. Webcam roundness defaults to 100%;
 existing saved values remain intact. New recordings inherit the saved webcam
-appearance, and 100% is the maximum squircle radius rather than a circular mask.
+appearance, and 100% rounds to half the short edge; corner smoothing decides
+whether those corners are circular or a squircle.
 Three compact timeline tracks fit before
 vertical scrolling. Popovers support outside-click and Escape dismissal and
 share one padding layer. Export states retain generous content padding. Timeline

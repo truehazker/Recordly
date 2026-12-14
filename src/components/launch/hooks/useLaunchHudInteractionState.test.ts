@@ -46,6 +46,8 @@ function mountDragHooks(dragX11Window = false) {
 			closest: () => null,
 			contains: () => true,
 			style: { transform: "" },
+			offsetWidth: bounds.right - bounds.left,
+			offsetHeight: bounds.bottom - bounds.top,
 			getBoundingClientRect: () => ({
 				...bounds,
 				width: bounds.right - bounds.left,
@@ -64,23 +66,17 @@ function mountDragHooks(dragX11Window = false) {
 	const cameraTarget = target(camera);
 	const hudBarRef = { current: barTarget as unknown as HTMLDivElement };
 	const cameraRef = { current: cameraTarget as unknown as HTMLDivElement };
-	const hud = useHudBarDrag({
-		hudBarRef,
-		hudContentRef: { current: null },
-		recordingWebcamPreviewContainerRef: cameraRef,
-		dragX11Window,
-	});
+	const hud = useHudBarDrag({ hudBarRef, dragX11Window });
 	const webcam = useWebcamPreviewPointer({
-		webcamEnabled: true,
 		showRecordingWebcamPreview: true,
-		setShowFloatingWebcamPreview: vi.fn(),
+		onCornerChange: vi.fn(),
 		geometry: {
-			webcamPreviewOffsetRef: { current: { x: 0, y: 0 } },
-			setWebcamPreviewOffset: vi.fn(),
 			recordingWebcamPreviewContainerRef: cameraRef,
-			getDockBounds: () => cameraTarget.getBoundingClientRect(),
-			keepDockInsideViewport: vi.fn(),
-		} as unknown as Parameters<typeof useWebcamPreviewPointer>[0]["geometry"],
+			webcamPreviewPositionRef: { current: { x: camera.left, y: camera.top } },
+			setWebcamPreviewPosition: vi.fn(),
+			stopWebcamPreviewSnap: vi.fn(),
+			snapWebcamPreviewToCorner: (_corner, _velocity, onSettled) => onSettled(),
+		},
 	});
 	useLaunchHudInteractionState({
 		openId: null,

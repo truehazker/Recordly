@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { SliderControl } from "@/components/video-editor/SliderControl";
 import { SectionLabel } from "./SettingsSectionLabel";
 import type { ResolvedSettingsPanelProps } from "./settingsPanelDefaults";
 import { useSettingsTranslations } from "./useSettingsTranslations";
+import { VolumeControl } from "./VolumeControl";
 
 export const audioSettingsKeys = [
 	"selectedAudioVolume",
@@ -38,14 +38,10 @@ export function AudioSettings(props: Props) {
 					{t("common.actions.reset", "Reset")}
 				</Button>
 			</div>
-			<SliderControl
+			<VolumeControl
 				label={tSettings("audio.volume", "Volume")}
 				value={selectedAudioVolume ?? 1}
-				min={0}
-				max={1}
-				step={0.01}
 				onChange={(v) => onAudioVolumeChange?.(v)}
-				formatValue={(v) => `${Math.round(v * 100)}%`}
 			/>
 			<div className="flex items-center justify-between py-2">
 				<span className="text-xs text-muted-foreground">

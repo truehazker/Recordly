@@ -20,7 +20,6 @@
 	"sourceLoadError": "无法加载录制来源。请重新选择屏幕。",
 	"recordingSetup": "录制设置",
 	"chooseSource": "选择录制来源",
-	"pickSource": "选择来源",
 	"sourcesLoadError": "无法加载录制来源。请刷新列表。",
 	"selectionUnavailable": "录制期间无法选择来源。",
 	"selectionError": "无法选择该来源。请在录制结束后重试。",

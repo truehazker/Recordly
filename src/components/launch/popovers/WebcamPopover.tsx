@@ -6,8 +6,15 @@ import {
 	VideoCameraSlash as VideoOff,
 } from "@/components/ui/icons";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
-import type { WebcamShape } from "../../video-editor/types";
-import { getWebcamClipPath } from "../../video-editor/webcamOverlay";
+import { SliderControl } from "../../video-editor/SliderControl";
+import type { WebcamOverlaySettings, WebcamShapeGeometry } from "../../video-editor/types";
+import { WebcamShapePicker } from "../../video-editor/WebcamShapePicker";
+import {
+	findWebcamShapePreset,
+	getWebcamClipPath,
+	getWebcamShapePresetSettings,
+} from "../../video-editor/webcamOverlay";
+import { getFloatingWebcamSize } from "../floatingWebcamPreview";
 import { WebcamUnavailable } from "../WebcamUnavailable";
 import { useLaunchPopoverCoordinator } from "./LaunchPopoverCoordinator";
 import type { DeviceOption } from "./launchPopoverTypes";
@@ -26,8 +33,8 @@ export function WebcamPopover({
 	onToggleFloatingPreview,
 	showWebcamControls,
 	previewError,
-	roundness,
-	shape,
+	frame,
+	onChangeFrame,
 	setWebcamPreviewNode,
 	videoDevices,
 	webcamDeviceId,
@@ -44,8 +51,8 @@ export function WebcamPopover({
 	onToggleFloatingPreview: () => void;
 	showWebcamControls: boolean;
 	previewError: string | null;
-	roundness: number;
-	shape?: WebcamShape;
+	frame: WebcamShapeGeometry;
+	onChangeFrame: (patch: Partial<WebcamOverlaySettings>) => void;
 	setWebcamPreviewNode: (node: HTMLVideoElement | null) => void;
 	videoDevices: DeviceOption[];
 	webcamDeviceId?: string;
@@ -58,6 +65,11 @@ export function WebcamPopover({
 	const open = isOpen(POPOVER_ID);
 	const cameraAllowed = cameraPermission === "granted";
 	const cameraState = t(webcamEnabled ? "recording.on" : "recording.off");
+	// The floating camera's proportions, scaled to the popover's 96px preview.
+	const previewSize = getFloatingWebcamSize(frame);
+	const previewScale = 96 / Math.max(previewSize.width, previewSize.height);
+	const previewWidth = previewSize.width * previewScale;
+	const previewHeight = previewSize.height * previewScale;
 	const tooltip = t("recording.settingValue", "{{setting}}: {{value}}", {
 		setting: t("recording.cameraSettings", "Camera settings"),
 		value: cameraState,
@@ -109,6 +121,38 @@ export function WebcamPopover({
 								: t("recording.showFloatingWebcamPreview")}
 						</DropdownItem>
 					) : null}
+					<div className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--launch-label)]">
+						{appT("settings.effects.webcamShape")}
+					</div>
+					<div className="px-2 pb-1">
+						<WebcamShapePicker
+							value={findWebcamShapePreset(frame)}
+							onChange={(preset) =>
+								onChangeFrame(getWebcamShapePresetSettings(preset))
+							}
+							className="!h-12"
+						/>
+					</div>
+					<div className="px-3 pb-2">
+						<SliderControl
+							label={t("recording.cameraRoundness", "Roundness")}
+							value={frame.roundness}
+							min={0}
+							max={100}
+							step={1}
+							onChange={(roundness) => onChangeFrame({ roundness })}
+							formatValue={(v) => `${Math.round(v)}%`}
+						/>
+						<SliderControl
+							label={appT("settings.effects.webcamCornerSmoothing")}
+							value={frame.cornerSmoothing}
+							min={0}
+							max={100}
+							step={1}
+							onChange={(cornerSmoothing) => onChangeFrame({ cornerSmoothing })}
+							formatValue={(v) => `${Math.round(v)}%`}
+						/>
+					</div>
 				</>
 			)}
 			{cameraAllowed && !webcamEnabled && (
@@ -121,7 +165,10 @@ export function WebcamPopover({
 					{previewError ? (
 						<WebcamUnavailable error={previewError} />
 					) : (
-						<div className="relative h-24 w-24">
+						<div
+							className="relative"
+							style={{ width: previewWidth, height: previewHeight }}
+						>
 							<video
 								ref={setWebcamPreviewNode}
 								className="h-full w-full object-cover bg-[var(--launch-hover)]"
@@ -129,7 +176,11 @@ export function WebcamPopover({
 								playsInline
 								style={{
 									transform: "scaleX(-1)",
-									clipPath: getWebcamClipPath(roundness, 96, 96, shape),
+									clipPath: getWebcamClipPath({
+										...frame,
+										width: previewWidth,
+										height: previewHeight,
+									}),
 								}}
 							/>
 						</div>

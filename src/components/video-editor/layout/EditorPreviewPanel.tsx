@@ -50,9 +50,9 @@ import type { useAnnotationRegionCommands } from "../hooks/useAnnotationRegionCo
 import type { useEditorPlaybackControls } from "../hooks/useEditorPlaybackControls";
 import type { useTimelineProjection } from "../hooks/useTimelineProjection";
 import type { useZoomRegionCommands } from "../hooks/useZoomRegionCommands";
-import { formatPlaybackTime } from "../playbackTime";
 import type { useAppearanceState } from "../state/useAppearanceState";
 import type { useTimelineState } from "../state/useTimelineState";
+import { formatTimecode, useTimelineFrameRate } from "../timeline/core/timecode";
 import type { TimelineEditorHandle } from "../timeline/TimelineEditor";
 import type { VideoPlaybackRef } from "../VideoPlayback";
 import type { VideoPlaybackProps } from "../videoPlayback/playbackTypes";
@@ -123,6 +123,7 @@ type Props = {
 export function EditorPreviewPanel(props: Props) {
 	const { t: uiText } = useUiLocale();
 	const { shortcuts, isMac } = useShortcuts();
+	const frameRate = useTimelineFrameRate();
 	const [playbackResolution, setPlaybackResolution] = useState("1");
 	const {
 		t,
@@ -177,8 +178,8 @@ export function EditorPreviewPanel(props: Props) {
 		: `${clearZoomsLabel} (${formatBinding(CLEAR_ALL_ZOOMS_SHORTCUT, isMac)})`;
 	const splitClipLabel = `${uiText("editing.splitClip", "Split Clip")} (${formatBinding(shortcuts.splitClip, isMac)})`;
 	const playbackResolutionLabel = t("editor.playback.resolution");
-	const currentTimestamp = formatPlaybackTime(projection.timelinePlayheadTime);
-	const durationTimestamp = formatPlaybackTime(projection.timelineDuration);
+	const currentTimestamp = formatTimecode(projection.timelinePlayheadTime * 1000, frameRate);
+	const durationTimestamp = formatTimecode(projection.timelineDuration * 1000, frameRate);
 	// Reserve label and digit space without changing the inherited UI typography.
 	const timestampWidth = `${Math.max(6, durationTimestamp.length)}ch`;
 

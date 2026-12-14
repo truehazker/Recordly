@@ -20,7 +20,6 @@
 	"sourceLoadError": "No se pudo cargar la fuente de grabación. Vuelve a elegir una pantalla.",
 	"recordingSetup": "Configuración de grabación",
 	"chooseSource": "Elegir fuente de grabación",
-	"pickSource": "Elegir fuente",
 	"sourcesLoadError": "No se pudieron cargar las fuentes de grabación. Actualiza la lista.",
 	"selectionUnavailable": "No puedes seleccionar una fuente durante la grabación.",
 	"selectionError": "No se pudo seleccionar esa fuente. Inténtalo cuando termine la grabación.",

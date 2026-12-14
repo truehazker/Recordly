@@ -1,5 +1,6 @@
 {
 	"recording": {
+		"cameraRoundness": "Скругление",
 		"home": "Главная",
 		"disableSystemAudio": "Отключить системные звуки",
 		"enableSystemAudio": "Включить системные звуки",
@@ -54,7 +55,16 @@
 			"upToDateTitle": "У вас актуальная версия Recordly {{version}}.",
 			"availableTitle": "Доступна новая версия Recordly {{version}}.",
 			"availableGenericTitle": "Доступно обновление."
-		}
+		},
+		"allSystemSound": "Весь звук компьютера",
+		"systemSoundSource": "Записывать звук из",
+		"systemSoundSourceShort": "Источник",
+		"loadingApps": "Загрузка приложений…",
+		"appNotRunning": "Не запущено",
+		"back": "Назад",
+		"echoCancellation": "Подавление эха",
+		"echoCancellationAuto": "Авто",
+		"echoCancellationHint": "Убирает звук компьютера, который микрофон слышит из динамиков. В режиме «Авто» не применяется в наушниках."
 	},
 	"sourceSelector": {
 		"loadingSources": "Загрузка источников...",

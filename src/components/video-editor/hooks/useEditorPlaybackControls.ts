@@ -1,4 +1,5 @@
 import { type RefObject, useCallback } from "react";
+import { frameAt, frameStartMs, snapToFrame } from "../timeline/core/timecode";
 import type { TimelineEditorHandle } from "../timeline/TimelineEditor";
 import type { ClipRegion, ZoomRegion } from "../types";
 import type { VideoPlaybackRef } from "../VideoPlayback";
@@ -12,6 +13,8 @@ interface UseEditorPlaybackControlsParams {
 	zoomRegions: readonly ZoomRegion[];
 	timelinePlayheadTime: number;
 	timelineDuration: number;
+	/** Seeks land on frame starts at this rate. */
+	frameRate: number;
 }
 
 export function useEditorPlaybackControls({
@@ -23,6 +26,7 @@ export function useEditorPlaybackControls({
 	zoomRegions,
 	timelinePlayheadTime,
 	timelineDuration,
+	frameRate,
 }: UseEditorPlaybackControlsParams) {
 	const getActivePlayback = useCallback(() => videoPlaybackRef.current, [videoPlaybackRef]);
 
@@ -50,10 +54,10 @@ export function useEditorPlaybackControls({
 			if (!video) return;
 
 			if (options.pause) playback.pause();
-			playback.seekTimeline(time);
+			playback.seekTimeline(snapToFrame(time * 1000, frameRate) / 1000);
 			onPreviewSeek();
 		},
-		[getActivePlayback, onPreviewSeek],
+		[frameRate, getActivePlayback, onPreviewSeek],
 	);
 
 	const handleTimelineSeek = useCallback(
@@ -83,11 +87,22 @@ export function useEditorPlaybackControls({
 		[clipRegions, handleSeek, timelineDuration, timelinePlayheadTime, timelineRef, zoomRegions],
 	);
 
+	const handleFrameStep = useCallback(
+		(frames: number) => {
+			const durationMs = timelineDuration * 1000;
+			const frame = frameAt(timelinePlayheadTime * 1000, frameRate) + frames;
+			const targetMs = Math.min(durationMs, Math.max(0, frameStartMs(frame, frameRate)));
+			handleSeek(targetMs / 1000, { pause: true });
+		},
+		[frameRate, handleSeek, timelineDuration, timelinePlayheadTime],
+	);
+
 	return {
 		startPlayback,
 		togglePlayPause,
 		handleSeek,
 		handleTimelineSeek,
 		handlePreviewSkip,
+		handleFrameStep,
 	};
 }

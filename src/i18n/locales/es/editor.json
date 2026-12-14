@@ -202,7 +202,8 @@
 		"panTimeline": "Desplazar línea de tiempo",
 		"zoomTimeline": "Zoom en línea de tiempo",
 		"cycleAnnotations": "Recorrer anotaciones",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "Avanzar un fotograma"
 	},
 	"actions": {
 		"saveAgain": "Guardar de nuevo",

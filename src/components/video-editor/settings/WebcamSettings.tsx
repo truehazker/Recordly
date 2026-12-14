@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup, ChoiceItem } from "@/components/ui/choice-group";
 import { FolderSimple, UploadSimple as Upload, VideoCamera } from "@/components/ui/icons";
@@ -8,21 +8,22 @@ import { useScopedT } from "@/contexts/I18nContext";
 import { SliderControl } from "../SliderControl";
 import {
 	DEFAULT_WEBCAM_MARGIN,
+	DEFAULT_WEBCAM_OVERLAY,
 	DEFAULT_WEBCAM_POSITION_PRESET,
 	DEFAULT_WEBCAM_POSITION_X,
 	DEFAULT_WEBCAM_POSITION_Y,
 	DEFAULT_WEBCAM_REACT_TO_ZOOM,
-	DEFAULT_WEBCAM_ROUNDNESS,
 	DEFAULT_WEBCAM_SHADOW,
 	DEFAULT_WEBCAM_SIZE,
 	type WebcamOverlaySettings,
 	type WebcamPositionPreset,
-	type WebcamShape,
 } from "../types";
 import { WebcamCropControl } from "../WebcamCropControl";
+import { WebcamShapePicker, WebcamShapePreview } from "../WebcamShapePicker";
 import {
-	getCropMatchedWebcamHeightPercent,
+	findWebcamShapePreset,
 	getWebcamPositionForPreset,
+	getWebcamShapePresetSettings,
 	normalizeWebcamCropRegion,
 	resolveWebcamCorner,
 } from "../webcamOverlay";
@@ -36,8 +37,6 @@ interface WebcamSettingsProps {
 	onWebcamChange?: (webcam: WebcamOverlaySettings) => void;
 	onUploadWebcam?: () => void;
 }
-
-const RECTANGLE_WEBCAM_HEIGHT = 35;
 
 const WEBCAM_POSITION_PRESETS: Array<{
 	preset: Exclude<WebcamPositionPreset, "custom">;
@@ -53,46 +52,6 @@ const WEBCAM_POSITION_PRESETS: Array<{
 	{ preset: "bottom-center", label: "Bottom center" },
 	{ preset: "bottom-right", label: "Bottom right" },
 ];
-
-function WebcamShapePreview({ shape, soft = false }: { shape: WebcamShape; soft?: boolean }) {
-	const clipId = useId();
-	const frame =
-		shape === "circle" ? (
-			<circle cx="32" cy="24" r="15" />
-		) : shape === "squircle" ? (
-			<rect x="17" y="9" width="30" height="30" rx="6" />
-		) : (
-			<rect x="8" y="10.5" width="48" height="27" rx="5.4" />
-		);
-	return (
-		<svg viewBox="0 0 64 48" className="h-12 w-16" aria-hidden="true">
-			<defs>
-				<clipPath id={clipId}>{frame}</clipPath>
-				{soft && (
-					<>
-						<filter id={`${clipId}-blur`}>
-							<feGaussianBlur stdDeviation="1.4" />
-						</filter>
-						<mask id={`${clipId}-fade`} style={{ maskType: "alpha" }}>
-							<g fill="white" filter={`url(#${clipId}-blur)`}>
-								<g transform="translate(3.2 2.4) scale(.9)">{frame}</g>
-							</g>
-						</mask>
-					</>
-				)}
-			</defs>
-			<g mask={soft ? `url(#${clipId}-fade)` : undefined}>
-				<g fill="currentColor" fillOpacity="0.1">
-					{frame}
-				</g>
-				<g clipPath={`url(#${clipId})`} fill="currentColor" opacity="0.55">
-					<circle cx="32" cy="20" r="5.8" />
-					<path d="M17 43v-4c0-7.8 6.7-12 15-12s15 4.2 15 12v4Z" />
-				</g>
-			</g>
-		</svg>
-	);
-}
 
 function WebcamSourceButton({
 	sourcePath,
@@ -165,6 +124,12 @@ export function WebcamSettings({
 	const webcamWidth = webcam?.width ?? webcam?.size ?? DEFAULT_WEBCAM_SIZE;
 	const webcamHeight = webcam?.height ?? webcam?.size ?? DEFAULT_WEBCAM_SIZE;
 	const webcamCrop = normalizeWebcamCropRegion(webcam?.cropRegion);
+	const webcamShape = {
+		width: webcamWidth,
+		height: webcamHeight,
+		roundness: webcam?.roundness ?? DEFAULT_WEBCAM_OVERLAY.roundness,
+		cornerSmoothing: webcam?.cornerSmoothing ?? DEFAULT_WEBCAM_OVERLAY.cornerSmoothing,
+	};
 
 	const updateWebcam = (patch: Partial<WebcamOverlaySettings>) => {
 		if (!webcam || !onWebcamChange) return;
@@ -247,7 +212,7 @@ export function WebcamSettings({
 							<span className="h-12" aria-hidden="true" />
 						) : (
 							<WebcamShapePreview
-								shape={webcam.shape ?? "squircle"}
+								geometry={webcamShape}
 								soft={value === "soft-blur"}
 							/>
 						)}
@@ -358,53 +323,10 @@ export function WebcamSettings({
 						/>
 					</>
 				) : null}
-				<div className="flex flex-col gap-2">
-					<ChoiceGroup
-						type="single"
-						aria-label={tSettings("effects.webcamShape", "Shape")}
-						value={webcam?.shape ?? "squircle"}
-						className="grid grid-cols-3 gap-2"
-						onValueChange={(shape) => {
-							if (
-								shape === "circle" ||
-								shape === "squircle" ||
-								shape === "rectangle"
-							) {
-								const height =
-									shape === "rectangle"
-										? RECTANGLE_WEBCAM_HEIGHT
-										: DEFAULT_WEBCAM_SIZE;
-								const width =
-									shape === "rectangle" ? height * (16 / 9) : DEFAULT_WEBCAM_SIZE;
-								updateWebcam({
-									shape,
-									roundness: DEFAULT_WEBCAM_ROUNDNESS,
-									width,
-									size: width,
-									height,
-								});
-							}
-						}}
-					>
-						{(
-							[
-								["circle", "webcamCircle", "Circle"],
-								["squircle", "webcamSquircle", "Square"],
-								["rectangle", "webcamRectangle", "Rectangle"],
-							] as const
-						).map(([shape, key, label]) => (
-							<ChoiceItem
-								key={shape}
-								value={shape}
-								aria-label={tSettings(`effects.${key}`, label)}
-								title={tSettings(`effects.${key}`, label)}
-								className="!h-16 !p-0 !rounded-xl"
-							>
-								<WebcamShapePreview shape={shape} />
-							</ChoiceItem>
-						))}
-					</ChoiceGroup>
-				</div>
+				<WebcamShapePicker
+					value={findWebcamShapePreset(webcamShape)}
+					onChange={(preset) => updateWebcam(getWebcamShapePresetSettings(preset))}
+				/>
 				{advanced && (
 					<SliderControl
 						label={tSettings("effects.webcamWidth", "Webcam Width")}
@@ -413,16 +335,17 @@ export function WebcamSettings({
 						max={100}
 						step={1}
 						onChange={(v) =>
+							// Square frames stay square, so a circle grows as a circle.
 							updateWebcam({
 								width: v,
 								size: v,
-								...(webcam?.shape === "squircle" ? { height: v } : {}),
+								...(webcamWidth === webcamHeight ? { height: v } : {}),
 							})
 						}
 						formatValue={(v) => `${Math.round(v)}%`}
 					/>
 				)}
-				{advanced && webcam?.shape !== "circle" && (
+				{advanced && (
 					<SliderControl
 						label={tSettings("effects.webcamHeight", "Webcam Height")}
 						value={webcamHeight}
@@ -440,21 +363,7 @@ export function WebcamSettings({
 					previewCurrentTime={webcamPreviewCurrentTime}
 					previewPlaying={webcamPreviewPlaying}
 					previewTimeOffsetMs={webcam?.timeOffsetMs}
-					onCropChange={(cropRegion, previewFrame) =>
-						updateWebcam({
-							cropRegion,
-							height: previewFrame
-								? getCropMatchedWebcamHeightPercent(
-										webcamWidth,
-										webcamHeight,
-										previewFrame.width,
-										previewFrame.height,
-										cropRegion,
-										webcam?.shape,
-									)
-								: webcamHeight,
-						})
-					}
+					onCropChange={(cropRegion) => updateWebcam({ cropRegion })}
 				/>
 				{advanced && (
 					<SliderControl
@@ -467,16 +376,27 @@ export function WebcamSettings({
 						formatValue={(v) => `${Math.round(v)}px`}
 					/>
 				)}
-				{advanced && webcam?.shape !== "circle" && (
-					<SliderControl
-						label={tSettings("effects.webcamRoundness")}
-						value={webcam?.roundness ?? DEFAULT_WEBCAM_ROUNDNESS}
-						min={0}
-						max={100}
-						step={1}
-						onChange={(v) => updateWebcam({ roundness: v })}
-						formatValue={(v) => `${Math.round(v)}%`}
-					/>
+				{advanced && (
+					<>
+						<SliderControl
+							label={tSettings("effects.webcamRoundness")}
+							value={webcamShape.roundness}
+							min={0}
+							max={100}
+							step={1}
+							onChange={(v) => updateWebcam({ roundness: v })}
+							formatValue={(v) => `${Math.round(v)}%`}
+						/>
+						<SliderControl
+							label={tSettings("effects.webcamCornerSmoothing")}
+							value={webcamShape.cornerSmoothing}
+							min={0}
+							max={100}
+							step={1}
+							onChange={(v) => updateWebcam({ cornerSmoothing: v })}
+							formatValue={(v) => `${Math.round(v)}%`}
+						/>
+					</>
 				)}
 				{advanced && (
 					<SliderControl

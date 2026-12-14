@@ -1,4 +1,7 @@
-import type { SourceAudioTrackSettings } from "@/components/video-editor/audio/audioTypes";
+import type {
+	SourceAudioTrackSettings,
+	SourceAudioTrackVolumes,
+} from "@/components/video-editor/audio/audioTypes";
 import type { CursorPerButtonClickEffects } from "@/components/video-editor/types";
 import { type AspectRatio } from "@/utils/aspectRatioUtils";
 import type { PersistedEditorHistory } from "./editorHistoryPersistence";
@@ -78,6 +81,7 @@ export interface ProjectEditorState {
 	aspectRatio: AspectRatio;
 	sourceAudioTrackSettingsByClip?: Record<string, SourceAudioTrackSettings>;
 	defaultSourceAudioTrackSettings?: SourceAudioTrackSettings;
+	sourceAudioTrackVolumes?: SourceAudioTrackVolumes;
 }
 
 export interface EditorProjectData {

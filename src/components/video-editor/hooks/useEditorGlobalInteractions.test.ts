@@ -14,16 +14,19 @@ class Textarea extends Element {}
 class Select extends Element {}
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(binding = DEFAULT_SHORTCUTS.playPause) {
+function setup(binding = DEFAULT_SHORTCUTS.playPause, selectedAnnotationId: string | null = null) {
+	const handleUndo = vi.fn();
+	const handleRedo = vi.fn();
 	vi.stubGlobal("HTMLInputElement", Input);
 	vi.stubGlobal("HTMLTextAreaElement", Textarea);
 	vi.stubGlobal("HTMLSelectElement", Select);
-	const handlers = new Map<string, (event: KeyboardEvent) => void>();
+	const handlers = new Map<string, Array<(event: KeyboardEvent) => void>>();
 	vi.stubGlobal("window", {
 		addEventListener: (name: string, handler: (event: KeyboardEvent) => void) =>
-			handlers.set(name, handler),
+			handlers.set(name, [...(handlers.get(name) ?? []), handler]),
 		removeEventListener: vi.fn(),
 	});
+	const stepFrames = vi.fn();
 	const playback = {
 		video: {},
 		isPlaying: false,
@@ -35,13 +38,14 @@ function setup(binding = DEFAULT_SHORTCUTS.playPause) {
 		playback.isPlaying = true;
 	});
 	useEditorGlobalInteractions({
-		timeline: {},
+		timeline: { selectedAnnotationId, annotationRegions: [{ id: selectedAnnotationId }] },
 		videoPlaybackRef: { current: playback },
 		shortcuts: { ...DEFAULT_SHORTCUTS, playPause: binding },
 		isMac: true,
 		startPlayback,
-		handleUndo: vi.fn(),
-		handleRedo: vi.fn(),
+		stepFrames,
+		handleUndo,
+		handleRedo,
 	} as unknown as Parameters<typeof useEditorGlobalInteractions>[0]);
 	const send = (type = "keydown", options: Record<string, unknown> = {}) => {
 		const event = {
@@ -57,10 +61,10 @@ function setup(binding = DEFAULT_SHORTCUTS.playPause) {
 			stopImmediatePropagation: vi.fn(),
 			...options,
 		};
-		handlers.get(type)!(event as unknown as KeyboardEvent);
+		for (const handler of handlers.get(type) ?? []) handler(event as unknown as KeyboardEvent);
 		return event;
 	};
-	return { send, playback, startPlayback };
+	return { send, playback, startPlayback, stepFrames, handleUndo, handleRedo };
 }
 
 describe("editor playback shortcut", () => {
@@ -116,5 +120,59 @@ describe("editor playback shortcut", () => {
 		send("keyup", { key: "k", code: "KeyK", metaKey: false });
 		send("keydown", { key: "k", code: "KeyK", metaKey: true });
 		expect(playback.pause).toHaveBeenCalledOnce();
+	});
+});
+
+describe("editor playback shortcut on controls", () => {
+	it("lets switches keep Space but plays from a focused slider", () => {
+		const { send, startPlayback } = setup();
+		send("keydown", { target: Object.assign(new Input(), { type: "checkbox" }) });
+		expect(startPlayback).not.toHaveBeenCalled();
+		send("keydown", { target: Object.assign(new Input(), { type: "range" }) });
+		expect(startPlayback).toHaveBeenCalledOnce();
+	});
+});
+
+describe("editor undo shortcut", () => {
+	const slider = () => Object.assign(new Input(), { type: "range" });
+	it("undoes and redoes on any keyboard layout and while a slider has focus", () => {
+		const { send, handleUndo, handleRedo } = setup();
+		send("keydown", { key: "z", code: "KeyZ", metaKey: true, target: slider() });
+		send("keydown", { key: "я", code: "KeyZ", metaKey: true });
+		expect(handleUndo).toHaveBeenCalledTimes(2);
+		send("keydown", { key: "Я", code: "KeyZ", metaKey: true, shiftKey: true });
+		expect(handleRedo).toHaveBeenCalledOnce();
+	});
+	it("leaves undo to text fields", () => {
+		const { send, handleUndo } = setup();
+		const event = send("keydown", {
+			key: "z",
+			code: "KeyZ",
+			metaKey: true,
+			target: new Input(),
+		});
+		expect(event.preventDefault).not.toHaveBeenCalled();
+		expect(handleUndo).not.toHaveBeenCalled();
+	});
+});
+
+describe("frame step keys", () => {
+	it("steps one frame per arrow press", () => {
+		const { send, stepFrames } = setup();
+		send("keydown", { key: "ArrowRight", code: "ArrowRight" });
+		send("keydown", { key: "ArrowLeft", code: "ArrowLeft" });
+		expect(stepFrames.mock.calls).toEqual([[1], [-1]]);
+	});
+
+	it("leaves the arrows to a selected annotation, modifiers and controls that used them", () => {
+		const { send, stepFrames } = setup(DEFAULT_SHORTCUTS.playPause, "annotation-1");
+		send("keydown", { key: "ArrowRight", code: "ArrowRight" });
+		expect(stepFrames).not.toHaveBeenCalled();
+
+		const free = setup();
+		free.send("keydown", { key: "ArrowRight", code: "ArrowRight", shiftKey: true });
+		free.send("keydown", { key: "ArrowRight", code: "ArrowRight", defaultPrevented: true });
+		free.send("keydown", { key: "ArrowRight", code: "ArrowRight", target: new Input() });
+		expect(free.stepFrames).not.toHaveBeenCalled();
 	});
 });

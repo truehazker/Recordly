@@ -39,6 +39,7 @@ export function useEditorHistory({
 		autoCaptions,
 		sourceAudioTrackSettingsByClip,
 		defaultSourceAudioTrackSettings,
+		sourceAudioTrackVolumes,
 		selectedZoomId,
 		selectedClipId,
 		selectedAnnotationId,
@@ -51,6 +52,7 @@ export function useEditorHistory({
 		setAutoCaptions,
 		setSourceAudioTrackSettingsByClip,
 		setDefaultSourceAudioTrackSettings,
+		setSourceAudioTrackVolumes,
 		setSelectedZoomId,
 		setSelectedClipId,
 		setSelectedAnnotationId,
@@ -78,6 +80,7 @@ export function useEditorHistory({
 			autoCaptions,
 			sourceAudioTrackSettingsByClip,
 			defaultSourceAudioTrackSettings,
+			sourceAudioTrackVolumes,
 			selectedZoomId,
 			selectedClipId,
 			selectedAnnotationId,
@@ -92,6 +95,7 @@ export function useEditorHistory({
 			autoCaptions,
 			sourceAudioTrackSettingsByClip,
 			defaultSourceAudioTrackSettings,
+			sourceAudioTrackVolumes,
 			selectedZoomId,
 			selectedClipId,
 			selectedAnnotationId,
@@ -110,6 +114,7 @@ export function useEditorHistory({
 			setAutoCaptions(cloned.autoCaptions);
 			setSourceAudioTrackSettingsByClip(cloned.sourceAudioTrackSettingsByClip);
 			setDefaultSourceAudioTrackSettings(cloned.defaultSourceAudioTrackSettings);
+			setSourceAudioTrackVolumes(cloned.sourceAudioTrackVolumes);
 			setSelectedZoomId(cloned.selectedZoomId);
 			setSelectedClipId(cloned.selectedClipId);
 			setSelectedAnnotationId(cloned.selectedAnnotationId);
@@ -143,6 +148,7 @@ export function useEditorHistory({
 			setAutoCaptions,
 			setSourceAudioTrackSettingsByClip,
 			setDefaultSourceAudioTrackSettings,
+			setSourceAudioTrackVolumes,
 			setSelectedZoomId,
 			setSelectedClipId,
 			setSelectedAnnotationId,

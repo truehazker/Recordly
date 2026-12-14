@@ -20,7 +20,6 @@
 	"sourceLoadError": "Không tải được nguồn ghi. Hãy chọn lại màn hình.",
 	"recordingSetup": "Thiết lập ghi hình",
 	"chooseSource": "Chọn nguồn ghi",
-	"pickSource": "Chọn nguồn",
 	"sourcesLoadError": "Không tải được danh sách nguồn ghi. Hãy thử làm mới danh sách.",
 	"selectionUnavailable": "Bạn không thể đổi nguồn khi đang ghi.",
 	"selectionError": "Không chọn được nguồn này. Hãy thử lại sau khi dừng ghi.",

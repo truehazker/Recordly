@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "新增縮放",
+		"cutTool": "剪下工具",
 		"addTrim": "新增修剪",
 		"addSpeed": "新增變速",
 		"addAnnotation": "新增註解",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "刪除所選物件（Alt）",
 		"panTimeline": "平移時間軸",
 		"zoomTimeline": "縮放時間軸",
+		"stepFrame": "逐格移動",
 		"openExportMenu": "開啟匯出選單"
 	}
 }

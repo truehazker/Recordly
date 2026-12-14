@@ -260,13 +260,9 @@ interface Window {
 		hudOverlayRendererReady: () => void;
 		hudOverlaySetWebcamPreviewVisible: (visible: boolean) => void;
 		hudOverlaySetInteractiveBounds: (
-			bounds: Array<{
-				left: number;
-				top: number;
-				right: number;
-				bottom: number;
-				shape?: "ellipse";
-			}> | null,
+			bounds:
+				| import("../src/components/launch/hudMousePassthrough").HudInteractiveBounds[]
+				| null,
 			recordingShape?: import("./hudOverlayBounds").HudOverlayRegion[],
 		) => void;
 		getHudOverlayCaptureProtection: () => Promise<{ success: boolean; enabled: boolean }>;
@@ -330,6 +326,9 @@ interface Window {
 				capturesMicrophone?: boolean;
 				microphoneDeviceId?: string;
 				microphoneLabel?: string;
+				/** Records only this app's sound; empty or missing records all system sound. */
+				systemAudioAppBundleId?: string;
+				echoCancellation?: "auto" | "on" | "off";
 				startLinuxCapturePaused?: boolean;
 			},
 		) => Promise<{
@@ -342,6 +341,8 @@ interface Window {
 			windowUnavailable?: boolean;
 			microphoneFallbackRequired?: boolean;
 			systemAudioCaptureUnavailable?: boolean;
+			/** The picked app was not running, so all system sound is recorded. */
+			systemAudioAppUnavailable?: boolean;
 		}>;
 		recoverRecordingOwner: () => Promise<void>;
 		reserveRecordingSession: () => Promise<{
@@ -355,6 +356,8 @@ interface Window {
 			path?: string;
 			message?: string;
 			error?: string;
+			/** The chosen app's sound stopped mid-recording; see parseSystemAudioAppStop. */
+			systemAudioAppStopped?: "all-audio" | "silent" | null;
 		}>;
 		recoverNativeScreenRecording: () => Promise<{
 			success: boolean;
@@ -1376,9 +1379,13 @@ interface Window {
 			microphoneEnabled: boolean;
 			microphoneDeviceId?: string;
 			systemAudioEnabled: boolean;
+			systemAudioAppBundleId: string;
+			systemAudioAppName: string;
+			echoCancellation: "auto" | "on" | "off";
 			webcamEnabled: boolean;
 			webcamDeviceId?: string;
 			floatingWebcamPreviewVisible: boolean;
+			floatingWebcamPreviewCorner?: string;
 		}>;
 		getRecordingAudioLabConfig: () => Promise<{
 			browserMicrophoneProfile: string;
@@ -1388,10 +1395,18 @@ interface Window {
 			microphoneEnabled?: boolean;
 			microphoneDeviceId?: string;
 			systemAudioEnabled?: boolean;
+			systemAudioAppBundleId?: string;
+			systemAudioAppName?: string;
+			echoCancellation?: "auto" | "on" | "off";
 			webcamEnabled?: boolean;
 			webcamDeviceId?: string;
 			floatingWebcamPreviewVisible?: boolean;
+			floatingWebcamPreviewCorner?: string;
 		}) => Promise<{ success: boolean; error?: string }>;
+		/** Running apps whose sound can be recorded on its own (macOS). */
+		listSystemAudioApps: () => Promise<
+			Array<{ bundleId: string; name: string; iconDataUrl?: string | null }>
+		>;
 		/** Countdown timer before recording */
 		getCountdownDelay: () => Promise<{ success: boolean; delay: number }>;
 		setCountdownDelay: (delay: number) => Promise<{ success: boolean; error?: string }>;

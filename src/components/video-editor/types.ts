@@ -252,7 +252,13 @@ export type EditorEffectSection =
 
 export type ZoomTransitionEasing = "recordly" | "glide" | "smooth" | "snappy" | "linear";
 
-export type WebcamShape = "circle" | "squircle" | "rectangle";
+export type WebcamShapePreset = "circle" | "squircle" | "rectangle";
+
+/** Width and height are percentages, like the overlay's size. */
+export type WebcamShapeGeometry = Pick<
+	WebcamOverlaySettings,
+	"width" | "height" | "roundness" | "cornerSmoothing"
+>;
 
 export type WebcamCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 export type WebcamPositionPreset =
@@ -265,8 +271,6 @@ export type WebcamPositionPreset =
 	| "custom";
 
 export interface WebcamOverlaySettings {
-	/** Missing in legacy projects, which retain the squircle mask. */
-	shape?: WebcamShape;
 	/** Shared edge appearance in the editor and exported video. */
 	previewFrame?: "standard" | "soft-blur";
 	/** Source-time intervals containing webcam footage in an imported sequence. */
@@ -287,6 +291,8 @@ export interface WebcamOverlaySettings {
 	height: number;
 	reactToZoom: boolean;
 	roundness: number;
+	/** 0 draws circular corners and 100 the CSS squircle (superellipse exponent 4). */
+	cornerSmoothing: number;
 	/** Older saves use the shape preset's roundness on load. */
 	roundnessVersion?: typeof WEBCAM_ROUNDNESS_VERSION;
 	shadow: number;
@@ -333,6 +339,30 @@ export const DEFAULT_CONNECTED_ZOOM_EASING: ZoomTransitionEasing = "glide";
 export const DEFAULT_WEBCAM_SIZE = 50;
 export const DEFAULT_WEBCAM_REACT_TO_ZOOM = true;
 export const DEFAULT_WEBCAM_ROUNDNESS = 20;
+const RECTANGLE_WEBCAM_HEIGHT = 35;
+
+export const WEBCAM_SHAPE_PRESETS = {
+	circle: {
+		width: DEFAULT_WEBCAM_SIZE,
+		height: DEFAULT_WEBCAM_SIZE,
+		roundness: 100,
+		cornerSmoothing: 0,
+	},
+	// Measured, the iOS icon is a superellipse of exponent 3 (smoothing 58) whose
+	// corners span 46% of the side; Apple publishes only "continuous corners".
+	squircle: {
+		width: DEFAULT_WEBCAM_SIZE,
+		height: DEFAULT_WEBCAM_SIZE,
+		roundness: 92,
+		cornerSmoothing: 58,
+	},
+	rectangle: {
+		width: RECTANGLE_WEBCAM_HEIGHT * (16 / 9),
+		height: RECTANGLE_WEBCAM_HEIGHT,
+		roundness: DEFAULT_WEBCAM_ROUNDNESS,
+		cornerSmoothing: 0,
+	},
+} as const satisfies Record<WebcamShapePreset, WebcamShapeGeometry>;
 export const WEBCAM_ROUNDNESS_VERSION = 1;
 export const DEFAULT_SHADOW_INTENSITY = 0.5;
 export const DEFAULT_WEBCAM_SHADOW = 0.2;
@@ -344,7 +374,6 @@ export const DEFAULT_WEBCAM_TIME_OFFSET_MS = 0;
 
 export const DEFAULT_WEBCAM_OVERLAY: WebcamOverlaySettings = {
 	previewFrame: "soft-blur",
-	shape: "circle",
 	enabled: false,
 	sourcePath: null,
 	timeOffsetMs: DEFAULT_WEBCAM_TIME_OFFSET_MS,
@@ -358,7 +387,8 @@ export const DEFAULT_WEBCAM_OVERLAY: WebcamOverlaySettings = {
 	width: DEFAULT_WEBCAM_SIZE,
 	height: DEFAULT_WEBCAM_SIZE,
 	reactToZoom: DEFAULT_WEBCAM_REACT_TO_ZOOM,
-	roundness: DEFAULT_WEBCAM_ROUNDNESS,
+	roundness: WEBCAM_SHAPE_PRESETS.circle.roundness,
+	cornerSmoothing: WEBCAM_SHAPE_PRESETS.circle.cornerSmoothing,
 	roundnessVersion: WEBCAM_ROUNDNESS_VERSION,
 	shadow: DEFAULT_WEBCAM_SHADOW,
 	margin: DEFAULT_WEBCAM_MARGIN,
@@ -387,7 +417,6 @@ export interface ClipRegion {
 	sourceMaxMs?: number;
 	speed: number;
 	muted?: boolean;
-	showSourceAudio?: boolean;
 }
 
 export function getClipSourceStartMs(clip: ClipRegion): number {

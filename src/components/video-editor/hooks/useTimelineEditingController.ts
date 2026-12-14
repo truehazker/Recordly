@@ -24,6 +24,7 @@ import { useZoomRegionCommands } from "./useZoomRegionCommands";
 
 type Input = {
 	t: ReturnType<typeof useI18n>["t"];
+	frameRate: number;
 	shortcuts: ReturnType<typeof useShortcuts>["shortcuts"];
 	isMac: boolean;
 	timeline: ReturnType<typeof useTimelineState>;
@@ -100,6 +101,8 @@ export function useTimelineEditingController(input: Input) {
 		setSourceAudioTrackSettingsByClip: timeline.setSourceAudioTrackSettingsByClip,
 		defaultSourceAudioTrackSettings: timeline.defaultSourceAudioTrackSettings,
 		setDefaultSourceAudioTrackSettings: timeline.setDefaultSourceAudioTrackSettings,
+		sourceAudioTrackVolumes: timeline.sourceAudioTrackVolumes,
+		setSourceAudioTrackVolumes: timeline.setSourceAudioTrackVolumes,
 		timelineTime: projection.timelinePlayheadTime,
 		currentTime: projection.mapTimelineTimeToSourceTime(input.currentTime * 1000) / 1000,
 		previewSeekVersion,
@@ -119,6 +122,7 @@ export function useTimelineEditingController(input: Input) {
 		zoomRegions: projection.effectiveZoomRegions,
 		timelinePlayheadTime: projection.timelinePlayheadTime,
 		timelineDuration: projection.timelineDuration,
+		frameRate: input.frameRate,
 	});
 	const captionCommands = useCaptionCommands({
 		clipRegions: timeline.clipRegions,
@@ -304,6 +308,7 @@ export function useTimelineEditingController(input: Input) {
 		handleUndo: input.handleUndo,
 		handleRedo: input.handleRedo,
 		startPlayback: playback.startPlayback,
+		stepFrames: playback.handleFrameStep,
 	});
 
 	return {

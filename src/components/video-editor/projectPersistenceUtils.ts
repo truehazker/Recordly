@@ -41,6 +41,40 @@ export function migrateLegacyBorderRadius(value: number): number {
 		: legacyBorderRadiusPixelsToPercent(value);
 }
 
+/** Corner radius of a standard toolbar window, in points, per macOS major version. */
+export function getMacWindowCornerRadiusPt(macosMajorVersion: number): number {
+	if (macosMajorVersion >= 27) return 20;
+	if (macosMajorVersion === 26) return 26;
+	return 10;
+}
+
+/**
+ * The frame radius that gives the cropped recording a macOS window's corners.
+ * The radius is a percentage of the shorter cropped side; `pixelsPerPoint` is the
+ * recorded display's backing scale.
+ */
+export function getMacWindowBorderRadiusPercent({
+	sourceSize,
+	cropRegion,
+	macosMajorVersion,
+	pixelsPerPoint,
+}: {
+	sourceSize: { width: number; height: number };
+	cropRegion: { width: number; height: number };
+	macosMajorVersion: number;
+	pixelsPerPoint: number;
+}): number | null {
+	const shorterSide = Math.min(
+		sourceSize.width * cropRegion.width,
+		sourceSize.height * cropRegion.height,
+	);
+	if (!(shorterSide > 0) || !(pixelsPerPoint > 0)) return null;
+	const percent =
+		(getMacWindowCornerRadiusPt(macosMajorVersion) * pixelsPerPoint * 100) / shorterSide;
+	// The radius slider moves in 0.1% steps.
+	return clamp(Math.round(percent * 10) / 10, 0.1, 50);
+}
+
 export const DEFAULT_MOTION_PRESET = CURSOR_MOTION_PRESETS.focused;
 
 export function isFiniteNumber(value: unknown): value is number {

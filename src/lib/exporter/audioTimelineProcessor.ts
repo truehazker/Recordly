@@ -1,3 +1,4 @@
+import { clampGain } from "@/components/video-editor/audio/previewGain";
 import type { SpeedRegion } from "@/components/video-editor/types";
 import { AudioProcessorBase } from "./audioProcessorBase";
 import type { TimelineSlice, TrimLikeRegion } from "./audioProcessorShared";
@@ -181,9 +182,8 @@ export class AudioTimelineProcessor extends AudioProcessorBase {
 				}
 				const source = ctx.createBufferSource();
 				const gainNode = ctx.createGain();
-				gainNode.gain.value = Math.max(
-					0,
-					Math.min(2, (sourceTrackId && slice.sourceGains?.[sourceTrackId]) ?? gain),
+				gainNode.gain.value = clampGain(
+					(sourceTrackId && slice.sourceGains?.[sourceTrackId]) ?? gain,
 				);
 
 				const sourceOffsetSec =

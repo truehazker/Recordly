@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "ズームを追加",
+		"cutTool": "カットツール",
 		"addTrim": "トリミングを追加",
 		"addSpeed": "速度変更を追加",
 		"addAnnotation": "注釈を追加",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "選択項目を削除（代替）",
 		"panTimeline": "タイムラインを移動",
 		"zoomTimeline": "タイムラインを拡大・縮小",
+		"stepFrame": "1 フレーム移動",
 		"openExportMenu": "エクスポートメニューを開く"
 	}
 }

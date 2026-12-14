@@ -95,7 +95,14 @@ test("caption remains deletable after the playhead leaves its span", async ({ pa
 	await expect
 		.poll(async () => {
 			const label = await page.getByTestId("playhead-cap").getAttribute("aria-label");
-			return Number(label?.match(/[\d.]+/)?.[0]) * 1000;
+			const [, hours, minutes, seconds, frames] =
+				label?.match(/(\d+):(\d+):(\d+):(\d+)/) ?? [];
+			return (
+				((Number(hours) * 60 + Number(minutes)) * 60 +
+					Number(seconds) +
+					Number(frames) / 30) *
+				1000
+			);
 		})
 		.toBeGreaterThan(Number(await caption.getAttribute("data-end-ms")));
 	await page.keyboard.press("Delete");

@@ -150,7 +150,7 @@ test("visual webcam shapes and source details support cancelling and changing fo
 	);
 	await expect(source).toHaveCSS("border-top-width", "0px");
 	const shapes = sidebar.getByRole("grid", { name: "Shape", exact: true });
-	for (const name of ["Circle", "Square", "Rectangle"]) {
+	for (const name of ["Circle", "Squircle", "Rectangle"]) {
 		const option = shapes.getByRole("row", { name, exact: true });
 		await expect(option.locator("svg")).toBeVisible();
 		await expect(option.locator("svg [stroke]")).toHaveCount(0);
@@ -160,8 +160,8 @@ test("visual webcam shapes and source details support cancelling and changing fo
 	const roundness = sidebar.getByRole("slider", { name: "Webcam Roundness" });
 	await roundness.press("End");
 	await expect(roundness).toHaveValue("100");
-	await shapes.getByRole("row", { name: "Square", exact: true }).click();
-	await expect(roundness).toHaveValue("20");
+	await shapes.getByRole("row", { name: "Squircle", exact: true }).click();
+	await expect(roundness).toHaveValue("92");
 	await shapes.getByRole("row", { name: "Rectangle", exact: true }).click();
 	await sidebar.screenshot({ path: info.outputPath("webcam-visual-controls.png") });
 	const file = source.getByRole("button", { name: "Webcam source", exact: true });

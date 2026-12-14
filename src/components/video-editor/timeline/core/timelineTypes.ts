@@ -29,6 +29,7 @@ export interface TimelineShortcutBindings {
 	addKeyframe: ShortcutBinding;
 	addZoom: ShortcutBinding;
 	splitClip: ShortcutBinding;
+	cutTool: ShortcutBinding;
 	trimStart: ShortcutBinding;
 	trimEnd: ShortcutBinding;
 	addAnnotation: ShortcutBinding;
@@ -49,7 +50,6 @@ export interface TimelineRenderItem {
 	zoomDepth?: number;
 	zoomMode?: ZoomMode;
 	speedValue?: number;
-	showSourceAudio?: boolean;
 	muted?: boolean;
 	variant: "zoom" | "trim" | "clip" | "annotation" | "speed" | "audio" | "caption";
 }

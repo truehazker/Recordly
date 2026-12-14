@@ -47,8 +47,11 @@ test("filmstrips have persistent handles, conditional speed badges and centered 
 	await installDesktopBridge(page, "filmstrip.mp4");
 	await page.goto("/?windowType=editor");
 	const clip = page.locator('[data-timeline-item][data-variant="clip"]');
-	await expect(clip.locator("img").first()).toBeVisible({ timeout: 20000 });
-	await expect(clip).toHaveText("");
+	await expect(clip.locator("[data-source-ms][data-loaded]").first()).toBeVisible({
+		timeout: 20000,
+	});
+	// A normal-speed clip shows only its duration, no speed badge.
+	await expect(clip).toHaveText("6.0s");
 	await page.mouse.move(1000, 300);
 	for (const side of ["left", "right"]) {
 		await expect(clip.getByTitle(`Resize ${side}`)).toHaveCSS("opacity", "1");
@@ -74,7 +77,9 @@ test("filmstrips have persistent handles, conditional speed badges and centered 
 	expect(colors[0]).toBe(colors[1]);
 	for (const width of [1440, 1250, 800]) {
 		await page.setViewportSize({ width, height: 800 });
-		await expect(clip.locator("img").first()).toBeVisible({ timeout: 20000 });
+		await expect(clip.locator("[data-source-ms][data-loaded]").first()).toBeVisible({
+			timeout: 20000,
+		});
 		await page.evaluate(
 			(dark) => document.documentElement.classList.toggle("dark", dark),
 			width === 1250,
@@ -94,7 +99,7 @@ test("filmstrips have persistent handles, conditional speed badges and centered 
 	const speed = page.getByRole("slider", { name: "Speed", exact: true });
 	await speed.focus();
 	await page.keyboard.press("ArrowRight");
-	await expect(clip).toHaveText("1.25x");
+	await expect(clip).toContainText("1.25x");
 	await page.keyboard.press("ArrowLeft");
-	await expect(clip).toHaveText("");
+	await expect(clip).toHaveText("6.0s");
 });

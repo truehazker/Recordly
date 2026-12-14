@@ -1,4 +1,4 @@
-import { DEFAULT_WEBCAM_ROUNDNESS, DEFAULT_WEBCAM_SIZE } from "@/components/video-editor/types";
+import { DEFAULT_WEBCAM_OVERLAY, DEFAULT_WEBCAM_SIZE } from "@/components/video-editor/types";
 import { getSceneEffectMetrics } from "@/components/video-editor/videoPlayback/sceneEffects";
 import {
 	getWebcamMediaTargetTimeSeconds,
@@ -6,7 +6,7 @@ import {
 } from "@/components/video-editor/videoPlayback/webcamSync";
 import { getWebcamEdgeFeatherPixels } from "@/components/video-editor/webcamEdgeFeather";
 import {
-	getCropMatchedWebcamHeightPercent,
+	getWebcamCornerExponent,
 	getWebcamCornerRadiusPx,
 	getWebcamOverlayDimensionsPx,
 	getWebcamOverlayPosition,
@@ -107,7 +107,6 @@ export function drawWebcamOverlay(
 	height: number,
 ): void {
 	const webcam = context.config.webcam;
-	const webcamShape = webcam?.shape ?? "squircle";
 	const webcamDecodedFrame = context.webcamDecodedFrame;
 	const webcamVideo = context.webcamVideoElement;
 	if (
@@ -212,16 +211,8 @@ export function drawWebcamOverlay(
 				: webcamFrameSource.height) || sourceWidth;
 	const margin = scaleWebcamOverlayPixels(webcam.margin ?? 24, width);
 	const widthPercent = webcam.width ?? webcam.size ?? DEFAULT_WEBCAM_SIZE;
-	const heightPercent = getCropMatchedWebcamHeightPercent(
-		widthPercent,
-		webcam.height ?? webcam.size ?? DEFAULT_WEBCAM_SIZE,
-		sourceWidth,
-		sourceHeight,
-		webcam.cropRegion,
-		webcamShape,
-	);
+	const heightPercent = webcam.height ?? webcam.size ?? DEFAULT_WEBCAM_SIZE;
 	const dimensions = getWebcamOverlayDimensionsPx({
-		shape: webcamShape,
 		containerWidth: width,
 		containerHeight: height,
 		widthPercent,
@@ -242,10 +233,9 @@ export function drawWebcamOverlay(
 		legacyCorner: webcam.corner,
 	});
 	const radius = getWebcamCornerRadiusPx(
-		webcam.roundness ?? DEFAULT_WEBCAM_ROUNDNESS,
+		webcam.roundness ?? DEFAULT_WEBCAM_OVERLAY.roundness,
 		dimensions.width,
 		dimensions.height,
-		webcamShape,
 	);
 	// Keep fractional layout coordinates in one backing store; rounding a small
 	// bubble canvas and stretching it back shifts the clipped video at the edge.
@@ -253,7 +243,9 @@ export function drawWebcamOverlay(
 		renderStill: true,
 		edgeFeatherPx: getWebcamEdgeFeatherPixels(webcam.previewFrame, width),
 		layout: { x, y, ...dimensions, radius },
-		shape: webcamShape,
+		exponent: getWebcamCornerExponent(
+			webcam.cornerSmoothing ?? DEFAULT_WEBCAM_OVERLAY.cornerSmoothing,
+		),
 		timeMs: context.webcamMotionTimeMs,
 		playing: true,
 		amount: context.config.zoomMotionBlur ?? 0,

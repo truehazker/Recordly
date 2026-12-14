@@ -65,7 +65,7 @@ test("left trimming keeps both gutter edges at one timestamp and can reveal foot
 		await page.mouse.click(x, row.y - 8);
 		await expect(page.getByTestId("playhead-cap")).toHaveAttribute(
 			"aria-label",
-			`Playhead ${(cut / 1000).toFixed(1)}s`,
+			`Playhead 00:00:${String(Math.floor(cut / 1000)).padStart(2, "0")}:${String(Math.round(((cut % 1000) * 30) / 1000)).padStart(2, "0")}`,
 		);
 		await expect.poll(() => sourceTime(page)).toBeCloseTo((cut + removedMs) / 1000, 2);
 	}

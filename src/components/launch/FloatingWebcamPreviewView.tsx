@@ -1,27 +1,29 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import type { MouseEventHandler } from "react";
+import {
+	findWebcamShapePreset,
+	getWebcamClipPath,
+	getWebcamCornerExponent,
+	getWebcamCornerRadiusPx,
+} from "../video-editor/webcamOverlay";
+import { getFloatingWebcamSize } from "./floatingWebcamPreview";
 import type { useWebcamPreviewOverlay } from "./hooks/useWebcamPreviewOverlay";
 import styles from "./LaunchWindow.module.css";
 import { WebcamUnavailable } from "./WebcamUnavailable";
 
-/** Renders the circular floating camera and its docked recording controls. */
+/** Renders the floating camera in the shape the recording will use. */
 export function FloatingWebcamPreviewView({
 	preview,
-	hudBar,
-	finishHudTransition,
 	handleHudMouseEnter,
 	handleHudMouseLeave,
 	title,
 }: {
 	preview: ReturnType<typeof useWebcamPreviewOverlay>;
-	hudBar: ReactNode;
-	finishHudTransition: () => void;
 	handleHudMouseEnter: () => void;
 	handleHudMouseLeave: MouseEventHandler<HTMLDivElement>;
 	title: string;
 }) {
 	const {
 		recordingWebcamPreviewContainerRef,
-		webcamPreviewOffset,
 		handleWebcamPreviewPointerDown,
 		handleWebcamPreviewPointerOver,
 		handleWebcamPreviewPointerLeave,
@@ -29,19 +31,21 @@ export function FloatingWebcamPreviewView({
 		handleWebcamPreviewPointerUp,
 		setRecordingWebcamPreviewNode,
 		webcamPreviewError,
+		webcamPreviewFrame,
 	} = preview;
+	const { width, height } = getFloatingWebcamSize(webcamPreviewFrame);
+	const { roundness, cornerSmoothing } = webcamPreviewFrame;
 
 	return (
 		<div
 			ref={recordingWebcamPreviewContainerRef}
-			onPointerDownCapture={finishHudTransition}
-			data-floating-webcam-preview
+			data-floating-webcam-preview={findWebcamShapePreset(webcamPreviewFrame) ?? "custom"}
+			data-corner-radius={getWebcamCornerRadiusPx(roundness, width, height)}
+			data-corner-exponent={getWebcamCornerExponent(cornerSmoothing)}
 			className={`${styles.recordingWebcamPreview} ${styles.electronNoDrag} pointer-events-auto`}
 			data-hud-interactive
 			title={title}
-			style={{
-				transform: `translate(${webcamPreviewOffset.x}px, ${webcamPreviewOffset.y}px)`,
-			}}
+			style={{ width, height }}
 			onMouseEnter={handleHudMouseEnter}
 			onMouseLeave={handleHudMouseLeave}
 			onPointerDown={handleWebcamPreviewPointerDown}
@@ -52,25 +56,28 @@ export function FloatingWebcamPreviewView({
 			onPointerCancel={handleWebcamPreviewPointerUp}
 			onLostPointerCapture={handleWebcamPreviewPointerUp}
 		>
-			{hudBar}
 			<div
 				className="absolute inset-0"
 				style={{ filter: "drop-shadow(0 3px 10px rgb(0 0 0 / 0.14))" }}
 			>
-				{webcamPreviewError ? (
-					<WebcamUnavailable error={webcamPreviewError} floating />
-				) : (
-					<video
-						ref={setRecordingWebcamPreviewNode}
-						className={styles.recordingWebcamPreviewVideo}
-						muted
-						playsInline
-						style={{
-							transform: "scaleX(-1)",
-							clipPath: "circle(50%)",
-						}}
-					/>
-				)}
+				<div
+					className="absolute inset-0"
+					style={{
+						clipPath: getWebcamClipPath({ width, height, roundness, cornerSmoothing }),
+					}}
+				>
+					{webcamPreviewError ? (
+						<WebcamUnavailable error={webcamPreviewError} floating />
+					) : (
+						<video
+							ref={setRecordingWebcamPreviewNode}
+							className={styles.recordingWebcamPreviewVideo}
+							muted
+							playsInline
+							style={{ transform: "scaleX(-1)" }}
+						/>
+					)}
+				</div>
 			</div>
 		</div>
 	);

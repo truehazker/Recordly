@@ -54,7 +54,22 @@ vi.mock("react", () => {
 	};
 });
 vi.mock("../../video-editor/editorPreferences", () => ({
-	loadEditorPreferences: () => ({ webcam: { roundness: 69, shape: "squircle" } }),
+	loadEditorPreferences: () => ({
+		webcam: { width: 50, height: 50, roundness: 69, cornerSmoothing: 58 },
+	}),
+	saveEditorPreferences: vi.fn(),
+}));
+// Springs land immediately so tests can read where the camera settles.
+vi.mock("motion", () => ({
+	animate: (
+		_from: number,
+		to: number,
+		options: { onUpdate?: (value: number) => void; onComplete?: () => void },
+	) => {
+		options.onUpdate?.(to);
+		options.onComplete?.();
+		return { stop: () => undefined };
+	},
 }));
 
 describe("floating webcam preview lifecycle and pointer ownership", () => {
@@ -90,13 +105,14 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		}
 		return preview;
 	};
-	const pointer = (x: number, y: number, type = "pointermove") =>
+	const pointer = (x: number, y: number, type = "pointermove", timeStamp = 0) =>
 		({
 			button: 0,
 			pointerId: 7,
 			clientX: x,
 			clientY: y,
 			type,
+			timeStamp,
 			currentTarget: camera,
 			target: { closest: () => null },
 			preventDefault: vi.fn(),
@@ -110,7 +126,6 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		options = {
 			webcamEnabled: true,
 			hudOverlayMousePassthroughSupported: true,
-			hudBarRef: { current: null },
 		};
 		trackStop = vi.fn();
 		stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream;
@@ -128,14 +143,16 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		attributes = new Map([["data-webcam-preview-cursor", "crosshair"]]);
 		camera = {
 			style: {},
-			dataset: { floatingWebcamPreview: "" },
+			dataset: { floatingWebcamPreview: "squircle" },
+			offsetWidth: 230,
+			offsetHeight: 230,
 			contains: () => true,
 			getBoundingClientRect: () => {
 				const match = camera.style.transform?.match(
 					/translate\((-?[\d.]+)px, (-?[\d.]+)px\)/,
 				);
-				const left = 100 + Number(match?.[1] ?? 0);
-				const top = 100 + Number(match?.[2] ?? 0);
+				const left = Number(match?.[1] ?? 0);
+				const top = Number(match?.[2] ?? 0);
 				return { left, top, right: left + 230, bottom: top + 230, width: 230, height: 230 };
 			},
 			setPointerCapture: (id: number) => captured.add(id),
@@ -161,8 +178,7 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 			},
 		});
 		vi.stubGlobal("document", {
-			// The visible camera and bar are distinct hit surfaces, not a merged dock.
-			querySelectorAll: () => [camera, options.hudBarRef.current].filter(Boolean),
+			querySelectorAll: () => [camera],
 			documentElement: {
 				getAttribute: (name: string) => attributes.get(name) ?? null,
 				setAttribute: (name: string, value: string) => attributes.set(name, value),
@@ -237,8 +253,12 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		});
 		expect(preview.setWebcamPreviewNode).toBe(initial.setWebcamPreviewNode);
 		expect(preview.setRecordingWebcamPreviewNode).toBe(initial.setRecordingWebcamPreviewNode);
-		expect(preview.webcamPreviewRoundness).toBe(69);
-		expect(preview.webcamPreviewShape).toBe("squircle");
+		expect(preview.webcamPreviewFrame).toEqual({
+			width: 50,
+			height: 50,
+			roundness: 69,
+			cornerSmoothing: 58,
+		});
 		render({ webcamEnabled: false });
 		expect(popoverVideo.pause).toHaveBeenCalledOnce();
 		expect(floatingVideo.pause).toHaveBeenCalledOnce();
@@ -282,42 +302,82 @@ describe("floating webcam preview lifecycle and pointer ownership", () => {
 		expect(node.play).not.toHaveBeenCalled();
 	});
 
-	it("commits the final drag position before its animation frame and preserves handler identity", () => {
-		const preview = render();
-		preview.recordingWebcamPreviewContainerRef.current = camera;
-		preview.handleWebcamPreviewPointerDown(pointer(150, 150, "pointerdown"));
-		preview.handleWebcamPreviewPointerMove(pointer(200, 200));
+	const showCamera = async () => {
+		// React attaches the ref before layout effects place the camera.
+		render().recordingWebcamPreviewContainerRef.current = camera;
+		await Promise.resolve();
+		await Promise.resolve();
+		return render();
+	};
+
+	it("snaps a released camera to the nearest corner and remembers it", async () => {
+		const preview = await showCamera();
+		// 1000x800 viewport, 230px camera, 24px margin: bottom-left is (24, 546).
+		expect(camera.style.transform).toBe("translate(24px, 546px)");
+		preview.handleWebcamPreviewPointerDown(pointer(100, 650, "pointerdown"));
+		preview.handleWebcamPreviewPointerMove(pointer(500, 300));
 		expect(frame).not.toBeNull();
-		preview.handleWebcamPreviewPointerUp(pointer(220, 240, "pointerup"));
+		// The pointer rested before release, so no momentum carries the camera.
+		preview.handleWebcamPreviewPointerUp(pointer(700, 250, "pointerup", 500));
 		expect(frame).toBeNull();
-		expect(camera.style.transform).toBe("translate(70px, 90px)");
+		expect(camera.style.transform).toBe("translate(746px, 24px)");
+		expect(setRecordingPreferences).toHaveBeenLastCalledWith({
+			floatingWebcamPreviewCorner: "top-right",
+		});
 		expect(captured.size).toBe(0);
-		expect(ignoreMouse).toHaveBeenLastCalledWith(false);
+		// The camera left the pointer behind, so desktop clicks pass through again.
+		expect(ignoreMouse).toHaveBeenLastCalledWith(true);
 		expect(styles.get("--webcam-preview-cursor")).toBe("crosshair");
 		const updated = render();
-		expect(updated.webcamPreviewOffset).toEqual({ x: 70, y: 90 });
 		expect(updated.handleWebcamPreviewPointerDown).toBe(preview.handleWebcamPreviewPointerDown);
 		expect(updated.handleWebcamPreviewPointerMove).toBe(preview.handleWebcamPreviewPointerMove);
 		expect(updated.handleWebcamPreviewPointerUp).toBe(preview.handleWebcamPreviewPointerUp);
 	});
 
-	it("uses the last real move when pointer cancellation has synthetic coordinates", () => {
-		const preview = render();
-		preview.recordingWebcamPreviewContainerRef.current = camera;
-		preview.handleWebcamPreviewPointerDown(pointer(150, 150, "pointerdown"));
-		preview.handleWebcamPreviewPointerMove(pointer(200, 210));
+	it("throws the camera toward the corner its release velocity points at", async () => {
+		const preview = await showCamera();
+		preview.handleWebcamPreviewPointerDown(pointer(100, 650, "pointerdown"));
+		preview.handleWebcamPreviewPointerMove(pointer(110, 640, "pointermove", 0));
+		preview.handleWebcamPreviewPointerMove(pointer(250, 640, "pointermove", 50));
+		// Released left of center, but flicked right fast enough to cross.
+		preview.handleWebcamPreviewPointerUp(pointer(250, 640, "pointerup", 60));
+		expect(camera.style.transform).toBe("translate(746px, 546px)");
+	});
+
+	it("uses the last real move when pointer cancellation has synthetic coordinates", async () => {
+		const preview = await showCamera();
+		preview.handleWebcamPreviewPointerDown(pointer(100, 650, "pointerdown"));
+		preview.handleWebcamPreviewPointerMove(pointer(150, 640));
 		preview.handleWebcamPreviewPointerUp(pointer(0, 0, "pointercancel"));
-		expect(camera.style.transform).toBe("translate(50px, 60px)");
+		expect(camera.style.transform).toBe("translate(24px, 546px)");
 		expect(preview.isWebcamPreviewDraggingRef.current).toBe(false);
 		// The synthetic (0,0) must not make the still-hovered camera click-through.
 		expect(ignoreMouse).toHaveBeenLastCalledWith(false);
 	});
 
-	it("releases pointer capture and restores the cursor and passthrough on blur", () => {
-		const preview = render();
-		preview.recordingWebcamPreviewContainerRef.current = camera;
-		preview.handleWebcamPreviewPointerDown(pointer(150, 150, "pointerdown"));
-		preview.handleWebcamPreviewPointerMove(pointer(200, 210));
+	it("restores the saved corner after a restart", async () => {
+		getRecordingPreferences.mockResolvedValue({
+			success: true,
+			floatingWebcamPreviewVisible: true,
+			floatingWebcamPreviewCorner: "top-right",
+		});
+		await showCamera();
+		expect(camera.style.transform).toBe("translate(746px, 24px)");
+	});
+
+	it("shows a frame edit at once and saves it as the editor webcam frame", async () => {
+		const { saveEditorPreferences } = await import("../../video-editor/editorPreferences");
+		render().updateWebcamPreviewFrame({ cornerSmoothing: 100 });
+		expect(saveEditorPreferences).toHaveBeenLastCalledWith({
+			webcam: { cornerSmoothing: 100 },
+		});
+		expect(render().webcamPreviewFrame.cornerSmoothing).toBe(100);
+	});
+
+	it("releases pointer capture and restores the cursor and passthrough on blur", async () => {
+		const preview = await showCamera();
+		preview.handleWebcamPreviewPointerDown(pointer(100, 650, "pointerdown"));
+		preview.handleWebcamPreviewPointerMove(pointer(150, 640));
 		windowEvents.get("blur")?.();
 		expect(preview.isWebcamPreviewDraggingRef.current).toBe(false);
 		expect(captured.size).toBe(0);

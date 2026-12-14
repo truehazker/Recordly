@@ -175,9 +175,9 @@ for (const { selected, trigger, platform, canceled = false } of [
 		const control = page.getByRole("button", { name: "Choose recording source" });
 		await expect(control).toBeEnabled();
 		if (selected) {
-			await expect(control).toContainText("Existing screen");
+			await expect(control).toHaveAccessibleDescription("Existing screen");
 		} else {
-			await expect(control).toHaveText("Pick source");
+			await expect(control).not.toHaveAttribute("aria-describedby");
 		}
 		await expect(page.locator("html")).not.toHaveAttribute("data-picker-calls");
 		await (trigger === "source"
@@ -192,7 +192,8 @@ for (const { selected, trigger, platform, canceled = false } of [
 			);
 			await expect(page.locator("html")).toHaveAttribute("data-countdown-started", "true");
 		} else {
-			await expect(control).toContainText(canceled ? "Pick source" : "Selected window");
+			if (canceled) await expect(control).not.toHaveAttribute("aria-describedby");
+			else await expect(control).toHaveAccessibleDescription("Selected window");
 			await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
 			await expect(page.locator("html")).not.toHaveAttribute("data-capture-source");
 		}
@@ -220,9 +221,9 @@ test("a newer selected-source event wins over the startup response", async ({ pa
 	});
 	await page.goto("/?windowType=hud-overlay");
 	await expect(page.locator("html")).toHaveAttribute("data-source-resolved", "true");
-	await expect(page.getByRole("button", { name: "Choose recording source" })).toContainText(
-		"Newer window",
-	);
+	await expect(
+		page.getByRole("button", { name: "Choose recording source" }),
+	).toHaveAccessibleDescription("Newer window");
 	await expect(page.locator("html")).not.toHaveAttribute("data-picker-calls");
 });
 
@@ -261,13 +262,13 @@ test("the HUD shows a decoded app icon and falls back during failed or stale loo
 	const image = button.locator("img");
 	const monitor = button.locator("svg");
 	await button.click();
-	await expect(button).toContainText("First window");
+	await expect(button).toHaveAccessibleDescription("First window");
 	await expect(page.locator("html")).toHaveAttribute("data-icon-requested", "window:101:0");
 	await expect(monitor).toBeVisible();
 	await expect(button).toBeEnabled();
 
 	await button.click();
-	await expect(button).toContainText("Second window");
+	await expect(button).toHaveAccessibleDescription("Second window");
 	await expect(image).toBeVisible();
 	await expect(monitor).toHaveCount(0);
 	await page.evaluate(() => {
@@ -276,12 +277,12 @@ test("the HUD shows a decoded app icon and falls back during failed or stale loo
 	await expect(image).not.toHaveAttribute("src", /#old$/);
 
 	await button.click();
-	await expect(button).toContainText("Broken icon window");
+	await expect(button).toHaveAccessibleDescription("Broken icon window");
 	await expect(page.locator("html")).toHaveAttribute("data-icon-requested", "window:103:0");
 	await expect(image).toHaveCount(0);
 	await expect(monitor).toBeVisible();
 	await button.click();
-	await expect(button).toContainText("Entire screen");
+	await expect(button).toHaveAccessibleDescription("Entire screen");
 	await expect(monitor).toBeVisible();
 	await expect(page.locator("html")).toHaveAttribute("data-icon-requested", "window:103:0");
 });
@@ -389,7 +390,7 @@ test("HUD reports a failed pick and keeps cancellation silent", async ({ page })
 	).toHaveCount(0);
 });
 
-test("unselected source reads Pick source once and Record stays disabled while picking", async ({
+test("unselected source has no description and Record stays disabled while picking", async ({
 	page,
 }) => {
 	await installDesktopBridge(page);
@@ -407,17 +408,14 @@ test("unselected source reads Pick source once and Record stays disabled while p
 	await page.goto("/?windowType=hud-overlay");
 	const source = page.getByRole("button", { name: "Choose recording source" });
 	await expect(source).toBeEnabled();
-	await expect(source).toHaveText("Pick source");
-	const icon = (await source.locator("svg").boundingBox())!;
-	const label = (await source.getByText("Pick source", { exact: true }).boundingBox())!;
-	expect(Math.abs(icon.y + icon.height / 2 - (label.y + label.height / 2))).toBeLessThan(1.5);
+	await expect(source).not.toHaveAttribute("aria-describedby");
 	await expect(page.locator("html")).not.toHaveAttribute("data-picker-pending");
 	await source.click();
 	await expect(page.locator("html")).toHaveAttribute("data-picker-pending", "true");
 	await expect(page.getByRole("button", { name: "Record", exact: true })).toBeDisabled();
 	await page.evaluate(() => (window as unknown as { finishPicker: () => void }).finishPicker());
 	await expect(page.getByRole("button", { name: "Record", exact: true })).toBeEnabled();
-	await expect(source).toHaveText("Pick source");
+	await expect(source).not.toHaveAttribute("aria-describedby");
 });
 
 test("changing source cancels countdown and discards native warm-up before opening the picker", async ({

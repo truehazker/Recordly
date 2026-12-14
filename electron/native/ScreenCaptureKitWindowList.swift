@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import CoreGraphics
 import ScreenCaptureKit
@@ -49,10 +50,40 @@ let listsInZOrder = CommandLine.arguments.contains("--z-order")
 // as a standalone CLI process from Electron.
 let _ = CGMainDisplayID()
 
+struct AudioAppEntry: Codable {
+	let bundleId: String
+	let name: String
+	let path: String?
+}
+
+/// `--apps` lists running apps whose sound can be recorded on its own, instead of windows.
+/// Listing apps needs no screen recording permission, so it skips ScreenCaptureKit.
+let listsAudioApps = CommandLine.arguments.contains("--apps")
+
 let group = DispatchGroup()
 group.enter()
 
 Task {
+	if listsAudioApps {
+		let ownBundleId = Bundle.main.bundleIdentifier
+		var seen = Set<String>()
+		let entries = NSWorkspace.shared.runningApplications.compactMap { app -> AudioAppEntry? in
+			guard app.activationPolicy == .regular, let bundleId = normalize(app.bundleIdentifier),
+				bundleId != ownBundleId, !excludedBundleIds.contains(bundleId),
+				seen.insert(bundleId).inserted else { return nil }
+			return AudioAppEntry(
+				bundleId: bundleId,
+				name: normalize(app.localizedName) ?? bundleId,
+				path: app.bundleURL?.path
+			)
+		}
+		.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+		let encoder = JSONEncoder()
+		encoder.outputFormatting = [.sortedKeys]
+		FileHandle.standardOutput.write((try? encoder.encode(entries)) ?? Data("[]".utf8))
+		group.leave()
+		return
+	}
 	do {
 		let shareableContent = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
 

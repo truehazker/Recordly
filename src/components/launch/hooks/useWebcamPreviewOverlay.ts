@@ -1,15 +1,13 @@
-import {
-	type RefObject,
-	type SetStateAction,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/hooks/recordingError";
 import { acquireWebcamCapture, type WebcamCapture } from "../../../hooks/webcamCapture";
-import { loadEditorPreferences } from "../../video-editor/editorPreferences";
-import { canShowFloatingWebcamPreview } from "../floatingWebcamPreview";
+import { loadEditorPreferences, saveEditorPreferences } from "../../video-editor/editorPreferences";
+import type { WebcamCorner, WebcamOverlaySettings } from "../../video-editor/types";
+import { isWebcamCorner } from "../../video-editor/webcamOverlay";
+import {
+	canShowFloatingWebcamPreview,
+	DEFAULT_FLOATING_WEBCAM_CORNER,
+} from "../floatingWebcamPreview";
 import { useWebcamPreviewGeometry } from "./useWebcamPreviewGeometry";
 import { useWebcamPreviewPointer } from "./useWebcamPreviewPointer";
 
@@ -20,7 +18,6 @@ export function useWebcamPreviewOverlay({
 	showWebcamControls,
 	webcamPopoverOpen,
 	hudOverlayMousePassthroughSupported,
-	hudBarRef,
 }: {
 	webcamEnabled: boolean;
 	webcamDeviceId?: string;
@@ -28,7 +25,6 @@ export function useWebcamPreviewOverlay({
 	showWebcamControls: boolean;
 	webcamPopoverOpen: boolean;
 	hudOverlayMousePassthroughSupported: boolean | null;
-	hudBarRef: RefObject<HTMLDivElement | null>;
 }) {
 	const [editorMode, setEditorMode] = useState(true);
 	useEffect(() => {
@@ -54,18 +50,30 @@ export function useWebcamPreviewOverlay({
 	const [webcamPreviewSettings, setWebcamPreviewSettings] = useState(
 		() => loadEditorPreferences().webcam,
 	);
-	const webcamPreviewRoundness = webcamPreviewSettings.roundness;
-	const webcamPreviewShape = webcamPreviewSettings.shape;
+	const { width, height, roundness, cornerSmoothing } = webcamPreviewSettings;
+	const webcamPreviewFrame = { width, height, roundness, cornerSmoothing };
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Refresh saved camera settings when editor mode or webcam availability changes.
 	useEffect(() => {
 		setWebcamPreviewSettings(loadEditorPreferences().webcam);
 	}, [editorMode, webcamEnabled]);
+	/** Saved as the editor's webcam frame, so recordings use the shape the preview shows. */
+	const updateWebcamPreviewFrame = useCallback((patch: Partial<WebcamOverlaySettings>) => {
+		setWebcamPreviewSettings((current) => ({ ...current, ...patch }));
+		saveEditorPreferences({ webcam: patch });
+	}, []);
+	const [webcamPreviewCorner, setWebcamPreviewCornerState] = useState<WebcamCorner>(
+		DEFAULT_FLOATING_WEBCAM_CORNER,
+	);
+	const setWebcamPreviewCorner = useCallback((corner: WebcamCorner) => {
+		setWebcamPreviewCornerState(corner);
+		void window.electronAPI?.setRecordingPreferences?.({ floatingWebcamPreviewCorner: corner });
+	}, []);
 	const [showFloatingWebcamPreview, setShowFloatingWebcamPreviewState] = useState(true);
 	const showFloatingWebcamPreviewRef = useRef(true);
 	const floatingPreviewEditedRef = useRef(false);
 	// Stays false until the saved choice is read, so a preview saved as hidden never flashes.
 	const [floatingPreviewChoiceLoaded, setFloatingPreviewChoiceLoaded] = useState(false);
-	// Restore the saved show/hide choice so it survives app restarts.
+	// Restore the saved show/hide choice and corner so they survive app restarts.
 	useEffect(() => {
 		if (typeof window.electronAPI?.getRecordingPreferences !== "function") {
 			setFloatingPreviewChoiceLoaded(true);
@@ -74,7 +82,10 @@ export function useWebcamPreviewOverlay({
 		void window.electronAPI.getRecordingPreferences().then(
 			(result) => {
 				setFloatingPreviewChoiceLoaded(true);
-				if (floatingPreviewEditedRef.current || !result.success) return;
+				if (!result.success) return;
+				if (isWebcamCorner(result.floatingWebcamPreviewCorner))
+					setWebcamPreviewCornerState(result.floatingWebcamPreviewCorner);
+				if (floatingPreviewEditedRef.current) return;
 				if (typeof result.floatingWebcamPreviewVisible !== "boolean") return;
 				showFloatingWebcamPreviewRef.current = result.floatingWebcamPreviewVisible;
 				setShowFloatingWebcamPreviewState(result.floatingWebcamPreviewVisible);
@@ -118,10 +129,13 @@ export function useWebcamPreviewOverlay({
 		webcamEnabled &&
 		!webcamRecordingError &&
 		(showRecordingWebcamPreview || (showWebcamControls && webcamPopoverOpen));
-	const geometry = useWebcamPreviewGeometry({ hudBarRef, showRecordingWebcamPreview });
-	const pointer = useWebcamPreviewPointer({
-		webcamEnabled,
+	const geometry = useWebcamPreviewGeometry({
+		corner: webcamPreviewCorner,
 		showRecordingWebcamPreview,
+	});
+	const pointer = useWebcamPreviewPointer({
+		showRecordingWebcamPreview,
+		onCornerChange: setWebcamPreviewCorner,
 		geometry,
 	});
 
@@ -212,11 +226,10 @@ export function useWebcamPreviewOverlay({
 			(shouldStreamWebcamPreview && previewFailure?.deviceId === webcamDeviceId
 				? (previewFailure?.message ?? null)
 				: null),
-		webcamPreviewRoundness,
-		webcamPreviewShape,
+		webcamPreviewFrame,
+		updateWebcamPreviewFrame,
 		showFloatingWebcamPreview,
 		setShowFloatingWebcamPreview,
-		webcamPreviewOffset: geometry.webcamPreviewOffset,
 		recordingWebcamPreviewContainerRef: geometry.recordingWebcamPreviewContainerRef,
 		...pointer,
 		setWebcamPreviewNode,

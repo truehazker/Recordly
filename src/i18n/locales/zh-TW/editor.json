@@ -202,7 +202,8 @@
 		"panTimeline": "平移時間軸",
 		"zoomTimeline": "縮放時間軸",
 		"cycleAnnotations": "依序切換註解",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "逐格移動"
 	},
 	"actions": {
 		"saveAgain": "再次儲存",

@@ -1,9 +1,13 @@
+// Relative, because the Electron main process bundles this file without the "@" alias.
+import { isPointInSquircle } from "../../lib/geometry/squircle";
+
 export interface HudInteractiveBounds {
 	left: number;
 	top: number;
 	right: number;
 	bottom: number;
-	shape?: "ellipse";
+	/** Rounded corners let clicks through outside the visible camera. */
+	corner?: { radius: number; exponent: number };
 }
 
 // The native HUD covers the work area. Only these visible surfaces may catch
@@ -19,12 +23,14 @@ export function getHudInteractiveBounds(root: Pick<Document, "querySelectorAll">
 		)
 		.map((element): HudInteractiveBounds => {
 			const { left, top, right, bottom } = element.getBoundingClientRect();
+			const radius = Number(element.dataset.cornerRadius);
+			const exponent = Number(element.dataset.cornerExponent);
 			return {
 				left,
 				top,
 				right,
 				bottom,
-				shape: element.dataset.floatingWebcamPreview !== undefined ? "ellipse" : undefined,
+				...(radius > 0 && exponent >= 2 ? { corner: { radius, exponent } } : {}),
 			};
 		});
 }
@@ -44,42 +50,16 @@ export function isPointerOverHudSurface(
 			clientX <= rect.right &&
 			clientY >= rect.top &&
 			clientY <= rect.bottom &&
-			(rect.shape !== "ellipse" ||
-				((2 * clientX - rect.left - rect.right) / (rect.right - rect.left)) ** 2 +
-					((2 * clientY - rect.top - rect.bottom) / (rect.bottom - rect.top)) ** 2 <=
-					1),
-	);
-}
-
-export function mergeHudInteractiveBounds(
-	bounds: Array<HudInteractiveBounds | null | undefined>,
-): HudInteractiveBounds | null {
-	const presentBounds = bounds.filter((value): value is HudInteractiveBounds => Boolean(value));
-	if (presentBounds.length === 0) {
-		return null;
-	}
-
-	return presentBounds.reduce((merged, current) => ({
-		left: Math.min(merged.left, current.left),
-		top: Math.min(merged.top, current.top),
-		right: Math.max(merged.right, current.right),
-		bottom: Math.max(merged.bottom, current.bottom),
-	}));
-}
-
-export function shouldRestoreHudMousePassthroughAfterDrag(
-	bounds: HudInteractiveBounds | null,
-	clientX: number,
-	clientY: number,
-): boolean {
-	if (!bounds) {
-		return true;
-	}
-
-	return (
-		clientX < bounds.left ||
-		clientX > bounds.right ||
-		clientY < bounds.top ||
-		clientY > bounds.bottom
+			(!rect.corner ||
+				isPointInSquircle(
+					{ x: clientX, y: clientY },
+					{
+						x: rect.left,
+						y: rect.top,
+						width: rect.right - rect.left,
+						height: rect.bottom - rect.top,
+						...rect.corner,
+					},
+				)),
 	);
 }

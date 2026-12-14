@@ -20,7 +20,6 @@
 	"sourceLoadError": "Kayıt kaynağı yüklenemiyor. Ekranı tekrar seçin.",
 	"recordingSetup": "Kayıt kurulumu",
 	"chooseSource": "Kayıt kaynağını seç",
-	"pickSource": "Kaynak seç",
 	"sourcesLoadError": "Kayıt kaynakları yüklenemedi. Listeyi yenilemeyi deneyin.",
 	"selectionUnavailable": "Kayıt sırasında kaynak seçimi yapılamaz.",
 	"selectionError": "Bu kaynak seçilemedi. Kayıt durduktan sonra tekrar deneyin.",

@@ -1,5 +1,6 @@
 {
 	"recording": {
+		"cameraRoundness": "圓角",
 		"audio": "音訊",
 		"camera": "攝影機",
 		"systemAudio": "電腦音訊",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} 已是最新版本。",
 			"availableTitle": "Recordly {{version}} 已推出新版本。",
 			"availableGenericTitle": "有可用更新。"
-		}
+		},
+		"allSystemSound": "全部電腦音訊",
+		"systemSoundSource": "錄製聲音來源",
+		"systemSoundSourceShort": "來源",
+		"loadingApps": "正在載入 App…",
+		"appNotRunning": "未執行",
+		"back": "返回",
+		"echoCancellation": "回音消除",
+		"echoCancellationAuto": "自動",
+		"echoCancellationHint": "移除麥克風從揚聲器收到的電腦音訊。自動模式在使用耳機時略過。"
 	},
 	"sourceSelector": {
 		"loadingSources": "正在載入來源……",

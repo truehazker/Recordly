@@ -1,5 +1,6 @@
 {
 	"recording": {
+		"cameraRoundness": "角の丸み",
 		"audio": "音声",
 		"camera": "カメラ",
 		"systemAudio": "コンピューターの音声",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}}は最新です。",
 			"availableTitle": "Recordly {{version}}が利用可能です。",
 			"availableGenericTitle": "アップデートが利用可能です。"
-		}
+		},
+		"allSystemSound": "コンピューターのすべての音声",
+		"systemSoundSource": "サウンドの録音元",
+		"systemSoundSourceShort": "ソース",
+		"loadingApps": "アプリを読み込み中…",
+		"appNotRunning": "起動していません",
+		"back": "戻る",
+		"echoCancellation": "エコーキャンセル",
+		"echoCancellationAuto": "自動",
+		"echoCancellationHint": "スピーカーからマイクに入ったコンピューターの音声を除去します。自動ではヘッドフォン使用時に行いません。"
 	},
 	"sourceSelector": {
 		"loadingSources": "録画対象を読み込み中…",

@@ -19,6 +19,7 @@ import {
 	isAudioResourceLoadCurrent,
 } from "./audioResourceVersion";
 import { syncPreviewAudioTime } from "./previewAudioSeek";
+import { applyPreviewGain } from "./previewGain";
 
 const SOURCE_AUDIO_PREVIEW_PAUSED_SEEK_DRIFT_SECONDS = 0.01;
 
@@ -145,6 +146,8 @@ export function useAudioPreviewSync({
 			if (!audio) {
 				audio = new Audio();
 				audio.preload = "auto";
+				// Gains above 100% route through Web Audio, which needs CORS-readable media.
+				audio.crossOrigin = "anonymous";
 				existing.set(track.id, audio);
 			}
 
@@ -173,7 +176,7 @@ export function useAudioPreviewSync({
 				})();
 			}
 
-			audio.volume = Math.max(0, Math.min(1, track.gain * previewVolume));
+			applyPreviewGain(audio, track.gain * previewVolume);
 		}
 	}, [previewVolume, resolvedUserTracks]);
 
@@ -208,10 +211,6 @@ export function useAudioPreviewSync({
 			}
 			audio.volume = 1;
 			audio.dataset.sourceAudioPath = audioPath;
-
-			// Web Audio API createMediaElementSource breaks preservesPitch on Chromium.
-			// We route directly through the HTMLAudioElement to ensure pitch preservation works
-			// during speed changes. Note: this limits maximum preview volume to 1.0 (100%).
 
 			if (sourceAudioElementResourcesRef.current.get(audioPath) !== resourceKey) {
 				audio.pause();
@@ -272,12 +271,9 @@ export function useAudioPreviewSync({
 				})();
 			}
 
-			audio.volume = Math.max(
-				0,
-				Math.min(
-					1,
-					getSourceTrackPreviewGain(audioPath) * (isCurrentClipMuted ? 0 : previewVolume),
-				),
+			applyPreviewGain(
+				audio,
+				getSourceTrackPreviewGain(audioPath) * (isCurrentClipMuted ? 0 : previewVolume),
 			);
 		}
 
@@ -411,13 +407,10 @@ export function useAudioPreviewSync({
 				continue;
 			}
 			const sourceAudioPath = audio.dataset.sourceAudioPath ?? "";
-			audio.volume = Math.max(
-				0,
-				Math.min(
-					1,
-					getSourceTrackPreviewGain(sourceAudioPath) *
-						(isCurrentClipMuted ? 0 : previewVolume),
-				),
+			applyPreviewGain(
+				audio,
+				getSourceTrackPreviewGain(sourceAudioPath) *
+					(isCurrentClipMuted ? 0 : previewVolume),
 			);
 
 			enablePitchPreservingPlayback(audio);

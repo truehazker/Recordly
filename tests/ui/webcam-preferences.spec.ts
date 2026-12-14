@@ -71,13 +71,14 @@ test("opening an older project preserves webcam defaults while subsequent edits 
 		)
 		.toBe(31);
 	expect(await storedShadow()).toBe(0.2);
+	// The saved default stays the circle camera, not the old project's squircle.
 	expect(
 		await page.evaluate(
 			() =>
 				JSON.parse(localStorage.getItem("recordly.editor.preferences.v2")!).webcam
 					.roundness,
 		),
-	).toBe(20);
+	).toBe(100);
 
 	await page.getByRole("radio", { name: "Scene", exact: true }).click();
 	await page.getByRole("slider", { name: "Shadow", exact: true }).press("ArrowRight");

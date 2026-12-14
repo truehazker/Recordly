@@ -1,4 +1,13 @@
-import { DEFAULT_WEBCAM_OVERLAY } from "@/components/video-editor/types";
+import { DEFAULT_WEBCAM_OVERLAY, type WebcamShapeGeometry } from "@/components/video-editor/types";
+
+// The frames these checks used before shapes became geometry: a fractional-size
+// circle, a legacy squircle (exponent 2.4) and a sharp rectangle.
+const EDGE_FRAMES: Record<"circle" | "squircle" | "rectangle", WebcamShapeGeometry> = {
+	circle: { width: 51.7, height: 51.7, roundness: 100, cornerSmoothing: 0 },
+	squircle: { width: 51.7, height: 63.3, roundness: 20, cornerSmoothing: 26 },
+	rectangle: { width: 51.7, height: 63.3, roundness: 0, cornerSmoothing: 0 },
+};
+
 import { FrameRenderer as LegacyRenderer } from "@/lib/exporter/frameRenderer";
 import { FrameRenderer as ModernRenderer } from "@/lib/exporter/modernFrameRenderer";
 import type {
@@ -45,10 +54,7 @@ export async function checkEdges() {
 						webcam: {
 							...DEFAULT_WEBCAM_OVERLAY,
 							enabled: true,
-							shape,
-							width: 51.7,
-							height: 63.3,
-							roundness: shape === "rectangle" ? 0 : 20,
+							...EDGE_FRAMES[shape],
 							shadow,
 							mirror: cropped,
 							cropRegion: cropped

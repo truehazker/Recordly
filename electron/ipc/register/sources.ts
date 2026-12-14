@@ -23,6 +23,7 @@ import {
 import { isKnownOverlayWindowName, listWindowsClickThroughWindowIds } from "../overlayWindows";
 import { getDisplayBoundsForSource, getDisplayWorkAreaForSource } from "../recording/ffmpeg";
 import { recordingFocus } from "../recording/focus";
+import { listSystemAudioApps } from "../recording/systemAudioApps";
 import { getSourceArea } from "../sourceArea";
 import {
 	isCursorCaptureActive,
@@ -444,6 +445,12 @@ export function registerSourceHandlers({
 		() => getSourceSelectorWindow() ?? createSourceSelectorWindow(),
 	);
 	ipcMain.handle("get-sources", (_, opts) => getDesktopSources(opts));
+	ipcMain.handle("list-system-audio-apps", () =>
+		listSystemAudioApps().catch((error) => {
+			console.warn("Failed to list apps for system sound:", error);
+			return [];
+		}),
+	);
 
 	ipcMain.handle("select-source", async (event, source: SelectedSource) => {
 		if (isCursorCaptureActive) return selectedSource;

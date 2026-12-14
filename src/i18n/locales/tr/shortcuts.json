@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Yakınlaştırma Ekle",
+		"cutTool": "Kesme aracı",
 		"addTrim": "Kırpma Ekle",
 		"addSpeed": "Hızlandırma Ekle",
 		"addAnnotation": "Açıklama Ekle",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "Seçilenleri Sil (alternatif)",
 		"panTimeline": "Zaman Çizelgesini Kaydır",
 		"zoomTimeline": "Zaman Çizelgesini Yakınlaştır",
+		"stepFrame": "Bir kare ilerle",
 		"openExportMenu": "Dışa aktarma menüsünü aç"
 	}
 }

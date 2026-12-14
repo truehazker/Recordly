@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Agregar Zoom",
+		"cutTool": "Herramienta de corte",
 		"addTrim": "Agregar Recorte",
 		"addSpeed": "Agregar Velocidad",
 		"addAnnotation": "Agregar Anotación",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "Eliminar seleccionado (alt)",
 		"panTimeline": "Desplazar línea de tiempo",
 		"zoomTimeline": "Zoom en línea de tiempo",
+		"stepFrame": "Avanzar un fotograma",
 		"openExportMenu": "Abrir menú de exportación"
 	}
 }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_WEBCAM_OVERLAY } from "../../components/video-editor/types";
+import { getWebcamCornerExponent } from "../../components/video-editor/webcamOverlay";
 
 const {
 	cancelForwardFrameSourceMock,
@@ -485,11 +486,11 @@ describe("FrameRenderer webcam export path", () => {
 		expect(renderer.webcamSeekPromise).toBeNull();
 	});
 
-	it("keeps a cropped camera without an explicit shape square in legacy export", () => {
+	it("keeps a cropped square camera square with its smoothed corners in legacy export", () => {
 		const renderer = createRenderer({
 			webcam: {
 				enabled: true,
-				shape: undefined,
+				cornerSmoothing: 58,
 				width: 30,
 				height: 30,
 				cropRegion: { x: 0, y: 0, width: 0.5, height: 1 },
@@ -518,7 +519,7 @@ describe("FrameRenderer webcam export path", () => {
 		);
 		expect(render).toHaveBeenCalledWith(
 			expect.objectContaining({
-				shape: "squircle",
+				exponent: getWebcamCornerExponent(58),
 				layout: expect.objectContaining({ width: 216, height: 216 }),
 			}),
 		);

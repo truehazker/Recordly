@@ -3,7 +3,7 @@ import { getRenderableVideoUrl } from "@/lib/assetPath";
 // One background decoder at a time; never seek the editor's playback element.
 let queue: Promise<unknown> = Promise.resolve();
 const frames = new Map<string, string>();
-const MAX_CACHED_FRAMES = 256;
+const MAX_CACHED_FRAMES = 768;
 
 function waitForVideo(video: HTMLVideoElement, event: string, signal: AbortSignal) {
 	return new Promise<void>((resolve, reject) => {
@@ -29,17 +29,31 @@ function waitForVideo(video: HTMLVideoElement, event: string, signal: AbortSigna
 	});
 }
 
-export function extractFilmstrip(
+const frameKey = (path: string, timeMs: number) => `${path}:${Math.round(timeMs)}`;
+
+export function getCachedFrame(path: string, timeMs: number): string | undefined {
+	const key = frameKey(path, timeMs);
+	const frame = frames.get(key);
+	if (frame) {
+		// Keep recently shown frames when the cache evicts its oldest entries.
+		frames.delete(key);
+		frames.set(key, frame);
+	}
+	return frame;
+}
+
+/** Decode the uncached frames in order, calling `onFrame` as each one becomes available. */
+export function extractFrames(
 	path: string,
 	times: number[],
 	signal: AbortSignal,
-): Promise<string[]> {
+	onFrame: () => void,
+): Promise<void> {
 	const job = queue.then(async () => {
-		if (signal.aborted) return [];
-		const keys = times.map((time) => `${path}:${Math.round(time)}`);
-		if (keys.every((key) => frames.has(key))) return keys.map((key) => frames.get(key)!);
+		const missing = times.filter((time) => !frames.has(frameKey(path, time)));
+		if (signal.aborted || missing.length === 0) return;
 		const url = await getRenderableVideoUrl(path);
-		if (signal.aborted) return [];
+		if (signal.aborted) return;
 		const video = document.createElement("video");
 		video.muted = true;
 		video.playsInline = true;
@@ -49,20 +63,14 @@ export function extractFilmstrip(
 		canvas.width = 160;
 		canvas.height = 90;
 		const context = canvas.getContext("2d");
-		if (!context) return [];
+		if (!context) return;
 		try {
 			const loaded = waitForVideo(video, "loadeddata", signal);
 			video.src = url;
 			await loaded;
-			const result: string[] = [];
-			for (let index = 0; index < times.length; index++) {
-				if (signal.aborted) return [];
-				const cached = frames.get(keys[index]);
-				if (cached) {
-					result.push(cached);
-					continue;
-				}
-				const time = Math.max(0, Math.min(times[index] / 1000, video.duration - 0.001));
+			for (const timeMs of missing) {
+				if (signal.aborted) return;
+				const time = Math.max(0, Math.min(timeMs / 1000, video.duration - 0.001));
 				if (Math.abs(video.currentTime - time) > 0.0001) {
 					const sought = waitForVideo(video, "seeked", signal);
 					video.currentTime = time;
@@ -84,12 +92,10 @@ export function extractFilmstrip(
 					width,
 					height,
 				);
-				const frame = canvas.toDataURL("image/jpeg", 0.7);
-				frames.set(keys[index], frame);
+				frames.set(frameKey(path, timeMs), canvas.toDataURL("image/jpeg", 0.7));
 				if (frames.size > MAX_CACHED_FRAMES) frames.delete(frames.keys().next().value!);
-				result.push(frame);
+				onFrame();
 			}
-			return result;
 		} finally {
 			video.pause();
 			video.removeAttribute("src");

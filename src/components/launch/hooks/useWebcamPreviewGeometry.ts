@@ -1,98 +1,118 @@
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from "react";
-import { mergeHudInteractiveBounds } from "../hudMousePassthrough";
-import { clampHudOffsetToViewport } from "../hudViewportBounds";
+import { type AnimationPlaybackControls, animate } from "motion";
+import { useCallback, useLayoutEffect, useRef } from "react";
+import type { WebcamCorner } from "../../video-editor/types";
+import { getFloatingWebcamCornerPosition } from "../floatingWebcamPreview";
 
-export const DEFAULT_WEBCAM_PREVIEW_OFFSET = { x: 0, y: 0 };
+export interface WebcamPreviewPoint {
+	x: number;
+	y: number;
+}
 
-/** Keeps the floating camera and its docked HUD inside the viewport. */
+/** Places the floating camera in a viewport corner and springs it between corners. */
 export function useWebcamPreviewGeometry({
-	hudBarRef,
+	corner,
 	showRecordingWebcamPreview,
 }: {
-	hudBarRef: RefObject<HTMLDivElement | null>;
+	corner: WebcamCorner;
 	showRecordingWebcamPreview: boolean;
 }) {
-	const [webcamPreviewOffset, setWebcamPreviewOffset] = useState(DEFAULT_WEBCAM_PREVIEW_OFFSET);
-	const webcamPreviewOffsetRef = useRef(DEFAULT_WEBCAM_PREVIEW_OFFSET);
 	const recordingWebcamPreviewContainerRef = useRef<HTMLDivElement | null>(null);
-	const hudDockWidthRef = useRef(0);
-	const getDockBounds = useCallback(
-		(reserveHudWidth = false) => {
-			const hud = hudBarRef.current?.getBoundingClientRect();
-			const inset =
-				hud && reserveHudWidth ? Math.max(0, hudDockWidthRef.current - hud.width) / 2 : 0;
-			const bounds = mergeHudInteractiveBounds([
-				recordingWebcamPreviewContainerRef.current?.getBoundingClientRect() ?? null,
-				hud
-					? {
-							left: hud.left - inset,
-							right: hud.right + inset,
-							top: hud.top,
-							bottom: hud.bottom,
-						}
-					: null,
-			]);
-			return bounds
-				? new DOMRect(
-						bounds.left,
-						bounds.top,
-						bounds.right - bounds.left,
-						bounds.bottom - bounds.top,
-					)
-				: null;
-		},
-		[hudBarRef],
+	const webcamPreviewPositionRef = useRef<WebcamPreviewPoint>({ x: 0, y: 0 });
+	const cornerRef = useRef(corner);
+	cornerRef.current = corner;
+	const snap = useRef<{ corner: WebcamCorner; animations: AnimationPlaybackControls[] } | null>(
+		null,
 	);
-	const keepDockInsideViewport = useCallback(() => {
+
+	const measure = useCallback(() => {
 		const container = recordingWebcamPreviewContainerRef.current;
-		const bar = hudBarRef.current;
-		if (!container || !bar) return;
-		const hud = bar.getBoundingClientRect();
-		const cameraWidth = container.offsetWidth;
-		hudDockWidthRef.current = Math.max(hudDockWidthRef.current, hud.width);
-		const stacked = window.innerWidth < hudDockWidthRef.current + 2 * (cameraWidth + 10);
-		container.dataset.hudLayout = stacked ? "stacked" : "beside";
-		container.style.left = `calc(50% - ${stacked ? cameraWidth / 2 : hudDockWidthRef.current / 2 + cameraWidth + 10}px)`;
-		container.style.setProperty(
-			"--hud-centering-inset",
-			`${(hudDockWidthRef.current - hud.width) / 2}px`,
+		return {
+			camera: { width: container?.offsetWidth ?? 0, height: container?.offsetHeight ?? 0 },
+			viewport: { width: window.innerWidth, height: window.innerHeight },
+		};
+	}, []);
+
+	const setWebcamPreviewPosition = useCallback((position: WebcamPreviewPoint) => {
+		webcamPreviewPositionRef.current = position;
+		const container = recordingWebcamPreviewContainerRef.current;
+		if (container) container.style.transform = `translate(${position.x}px, ${position.y}px)`;
+	}, []);
+
+	/** Leaves the camera at its current on-screen position, ready to be grabbed. */
+	const stopWebcamPreviewSnap = useCallback(() => {
+		for (const animation of snap.current?.animations ?? []) animation.stop();
+		snap.current = null;
+	}, []);
+
+	const snapWebcamPreviewToCorner = useCallback(
+		(target: WebcamCorner, velocity: WebcamPreviewPoint, onSettled: () => void) => {
+			stopWebcamPreviewSnap();
+			const { camera, viewport } = measure();
+			const end = getFloatingWebcamCornerPosition(target, camera, viewport);
+			if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+				setWebcamPreviewPosition(end);
+				onSettled();
+				return;
+			}
+			const live = { ...webcamPreviewPositionRef.current };
+			const current = { corner: target, animations: [] as AnimationPlaybackControls[] };
+			snap.current = current;
+			let running = 2;
+			// Separate axis springs keep each axis's release velocity.
+			const spring = (axis: keyof WebcamPreviewPoint) =>
+				animate(live[axis], end[axis], {
+					type: "spring",
+					visualDuration: 0.4,
+					bounce: 0.2,
+					velocity: velocity[axis],
+					onUpdate: (value) => {
+						live[axis] = value;
+						setWebcamPreviewPosition({ ...live });
+					},
+					onComplete: () => {
+						running -= 1;
+						if (running > 0) return;
+						if (snap.current === current) snap.current = null;
+						onSettled();
+					},
+				});
+			current.animations.push(spring("x"), spring("y"));
+		},
+		[measure, setWebcamPreviewPosition, stopWebcamPreviewSnap],
+	);
+
+	const placeWebcamPreviewAtCorner = useCallback(() => {
+		stopWebcamPreviewSnap();
+		const { camera, viewport } = measure();
+		setWebcamPreviewPosition(
+			getFloatingWebcamCornerPosition(cornerRef.current, camera, viewport),
 		);
-		container.style.bottom = `${stacked ? 32 + hud.height + 10 : 32}px`;
-		const bounds = getDockBounds(true);
-		if (!container || !bounds) return;
-		const nextOffset = clampHudOffsetToViewport(webcamPreviewOffsetRef.current, bounds, {
-			width: window.innerWidth,
-			height: window.innerHeight,
-		});
-		if (
-			nextOffset.x === webcamPreviewOffsetRef.current.x &&
-			nextOffset.y === webcamPreviewOffsetRef.current.y
-		)
-			return;
-		webcamPreviewOffsetRef.current = nextOffset;
-		container.style.transform = `translate(${nextOffset.x}px, ${nextOffset.y}px)`;
-		setWebcamPreviewOffset(nextOffset);
-	}, [getDockBounds, hudBarRef]);
+	}, [measure, setWebcamPreviewPosition, stopWebcamPreviewSnap]);
+
 	useLayoutEffect(() => {
 		if (!showRecordingWebcamPreview) return;
-		keepDockInsideViewport();
-		const observer = new ResizeObserver(keepDockInsideViewport);
-		if (hudBarRef.current) observer.observe(hudBarRef.current);
+		// A snap already heading to this corner owns the motion until it lands.
+		if (snap.current?.corner !== corner) placeWebcamPreviewAtCorner();
+	}, [showRecordingWebcamPreview, corner, placeWebcamPreviewAtCorner]);
+
+	useLayoutEffect(() => {
+		if (!showRecordingWebcamPreview) return;
+		const observer = new ResizeObserver(placeWebcamPreviewAtCorner);
 		if (recordingWebcamPreviewContainerRef.current)
 			observer.observe(recordingWebcamPreviewContainerRef.current);
-		window.addEventListener("resize", keepDockInsideViewport);
+		window.addEventListener("resize", placeWebcamPreviewAtCorner);
 		return () => {
 			observer.disconnect();
-			window.removeEventListener("resize", keepDockInsideViewport);
+			window.removeEventListener("resize", placeWebcamPreviewAtCorner);
+			stopWebcamPreviewSnap();
 		};
-	}, [showRecordingWebcamPreview, hudBarRef, keepDockInsideViewport]);
+	}, [showRecordingWebcamPreview, placeWebcamPreviewAtCorner, stopWebcamPreviewSnap]);
 
 	return {
-		webcamPreviewOffset,
-		setWebcamPreviewOffset,
-		webcamPreviewOffsetRef,
 		recordingWebcamPreviewContainerRef,
-		getDockBounds,
-		keepDockInsideViewport,
+		webcamPreviewPositionRef,
+		setWebcamPreviewPosition,
+		stopWebcamPreviewSnap,
+		snapWebcamPreviewToCorner,
 	};
 }

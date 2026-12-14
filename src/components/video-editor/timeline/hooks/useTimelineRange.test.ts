@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { resizeTimelineRange } from "../core/time";
-import { resolveTimelineWheelPanDeltaPx } from "./useTimelineRange";
+import { resizeTimelineRange, zoomTimelineRangeAt } from "../core/time";
+import { resolveTimelineWheelAction } from "./useTimelineRange";
 
 describe("resizeTimelineRange", () => {
 	it("keeps the selected zoom and position when a clip is shortened", () => {
@@ -26,56 +26,46 @@ describe("resizeTimelineRange", () => {
 	});
 });
 
-describe("resolveTimelineWheelPanDeltaPx", () => {
-	it("uses trackpad horizontal wheel movement for timeline panning", () => {
-		expect(
-			resolveTimelineWheelPanDeltaPx({
-				deltaX: 24,
-				deltaY: 0,
-				deltaMode: 0,
-			}),
-		).toBe(24);
+describe("resolveTimelineWheelAction", () => {
+	it("zooms on vertical scrolling and pans on sideways scrolling", () => {
+		expect(resolveTimelineWheelAction({ deltaX: 0, deltaY: 3, deltaMode: 1 })).toEqual({
+			type: "zoom",
+			deltaPx: 48,
+		});
+		expect(resolveTimelineWheelAction({ deltaX: 24, deltaY: 4, deltaMode: 0 })).toEqual({
+			type: "pan",
+			deltaPx: 24,
+		});
 	});
 
-	it("uses shifted vertical wheel movement for timeline panning", () => {
+	it("pans on Shift-scroll and leaves Cmd/Ctrl and Option scrolling alone", () => {
 		expect(
-			resolveTimelineWheelPanDeltaPx({
-				deltaX: 0,
-				deltaY: 3,
-				deltaMode: 1,
-				shiftKey: true,
-			}),
-		).toBe(48);
+			resolveTimelineWheelAction({ deltaX: 0, deltaY: 20, deltaMode: 0, shiftKey: true }),
+		).toEqual({ type: "pan", deltaPx: 20 });
+		expect(
+			resolveTimelineWheelAction({ deltaX: 0, deltaY: 20, deltaMode: 0, metaKey: true }),
+		).toBeNull();
+		expect(
+			resolveTimelineWheelAction({ deltaX: 0, deltaY: 20, deltaMode: 0, altKey: true }),
+		).toBeNull();
+	});
+});
+
+describe("zoomTimelineRangeAt", () => {
+	it("keeps the time under the pointer in place", () => {
+		const zoomed = zoomTimelineRangeAt({ start: 0, end: 10000 }, 10000, 300, 0.5, 0.8);
+		expect(zoomed).toEqual({ start: 4000, end: 9000 });
+		expect(zoomed.start + (zoomed.end - zoomed.start) * 0.8).toBe(8000);
 	});
 
-	it("keeps ctrl wheel available for timeline zoom unless shift is also held", () => {
-		expect(
-			resolveTimelineWheelPanDeltaPx({
-				deltaX: 0,
-				deltaY: 3,
-				deltaMode: 1,
-				ctrlKey: true,
-			}),
-		).toBe(0);
-		expect(
-			resolveTimelineWheelPanDeltaPx({
-				deltaX: 0,
-				deltaY: 3,
-				deltaMode: 1,
-				ctrlKey: true,
-				shiftKey: true,
-			}),
-		).toBe(48);
-	});
-
-	it("uses regular wheel movement when the timeline has no vertical overflow", () => {
-		expect(
-			resolveTimelineWheelPanDeltaPx({
-				deltaX: 0,
-				deltaY: 20,
-				deltaMode: 0,
-				canScrollVertically: false,
-			}),
-		).toBe(20);
+	it("stays inside the timeline and its zoom limits", () => {
+		expect(zoomTimelineRangeAt({ start: 4000, end: 9000 }, 10000, 300, 4, 0.5)).toEqual({
+			start: 0,
+			end: 10000,
+		});
+		expect(zoomTimelineRangeAt({ start: 0, end: 1000 }, 10000, 300, 0.01, 0)).toEqual({
+			start: 0,
+			end: 300,
+		});
 	});
 });

@@ -124,11 +124,15 @@ it("requires full-length, unmodified timelines and known duration", () => {
 		).toBe(false);
 	}
 	expect(
+		hasNoTimelineEdits({ ...project, editor: { sourceAudioTrackVolumes: { mic: 0.5 } } }, 1000),
+	).toBe(false);
+	expect(
 		hasNoTimelineEdits(
 			{
 				...project,
 				editor: {
 					defaultSourceAudioTrackSettings: { mic: { volume: 1, normalize: false } },
+					sourceAudioTrackVolumes: { mic: 1 },
 				},
 			},
 			1000,

@@ -9,49 +9,68 @@ export interface TimelineScaleConfig {
 
 const TARGET_TIMESTAMP_SPACING_PX = 160;
 
-const SCALE_CANDIDATES = [
-	{ intervalSeconds: 0.05, gridSeconds: 0.01 },
-	{ intervalSeconds: 0.1, gridSeconds: 0.02 },
-	{ intervalSeconds: 0.25, gridSeconds: 0.05 },
-	{ intervalSeconds: 0.5, gridSeconds: 0.1 },
-	{ intervalSeconds: 1, gridSeconds: 0.25 },
-	{ intervalSeconds: 2, gridSeconds: 0.5 },
-	{ intervalSeconds: 5, gridSeconds: 1 },
-	{ intervalSeconds: 10, gridSeconds: 2 },
-	{ intervalSeconds: 15, gridSeconds: 3 },
-	{ intervalSeconds: 30, gridSeconds: 5 },
-	{ intervalSeconds: 60, gridSeconds: 10 },
-	{ intervalSeconds: 120, gridSeconds: 20 },
-	{ intervalSeconds: 300, gridSeconds: 30 },
-	{ intervalSeconds: 600, gridSeconds: 60 },
-	{ intervalSeconds: 900, gridSeconds: 120 },
-	{ intervalSeconds: 1800, gridSeconds: 180 },
-	{ intervalSeconds: 3600, gridSeconds: 300 },
-];
+// Labelled steps are whole frames below a second and whole seconds above it.
+const SECOND_INTERVALS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 
+function largestDivisorAtMost(value: number, limit: number) {
+	for (let divisor = Math.floor(limit); divisor > 1; divisor--) {
+		if (value % divisor === 0) return divisor;
+	}
+	return 1;
+}
+
+/** Ruler steps in frames: labels about every 160px, each split into a few even grid steps. */
 export function calculateAxisScale(
 	visibleRangeMs: number,
-	widthPx?: number,
+	widthPx: number | undefined,
+	fps: number,
 ): {
 	intervalMs: number;
 	gridMs: number;
 } {
-	const visibleSeconds = visibleRangeMs / 1000;
 	const markerCount = widthPx
 		? Math.max(2, Math.floor(widthPx / TARGET_TIMESTAMP_SPACING_PX))
 		: TARGET_MARKER_COUNT;
-	const candidate =
-		SCALE_CANDIDATES.find((scaleCandidate) => {
-			if (visibleSeconds <= 0) {
-				return true;
-			}
-			return visibleSeconds / scaleCandidate.intervalSeconds <= markerCount;
-		}) ?? SCALE_CANDIDATES[SCALE_CANDIDATES.length - 1];
-
+	const candidates = [
+		...new Set([
+			...[1, 2, 5, 10, fps / 2].filter((frames) => Number.isInteger(frames) && frames < fps),
+			...SECOND_INTERVALS.map((seconds) => seconds * fps),
+		]),
+	].sort((left, right) => left - right);
+	const visibleFrames = (visibleRangeMs * fps) / 1000;
+	const intervalFrames =
+		candidates.find((frames) => visibleFrames <= 0 || visibleFrames / frames <= markerCount) ??
+		candidates[candidates.length - 1];
+	// Four to six grid steps per label, always a whole number of frames.
+	const gridFrames = largestDivisorAtMost(intervalFrames, intervalFrames / 4);
 	return {
-		intervalMs: Math.round(candidate.intervalSeconds * 1000),
-		gridMs: Math.round(candidate.gridSeconds * 1000),
+		intervalMs: (intervalFrames * 1000) / fps,
+		gridMs: (gridFrames * 1000) / fps,
 	};
+}
+
+export interface TimelineDivision {
+	timeMs: number;
+	/** Labelled ticks; the others subdivide the interval between them. */
+	major: boolean;
+}
+
+/** Ticks of the grid inside the visible range; zooming in picks a finer grid. */
+export function getTimelineDivisions(
+	range: Range,
+	durationMs: number,
+	scale: { intervalMs: number; gridMs: number },
+): TimelineDivision[] {
+	const { intervalMs, gridMs } = scale;
+	if (durationMs <= 0 || gridMs <= 0 || range.end <= range.start) return [];
+	const stepsPerInterval = Math.max(1, Math.round(intervalMs / gridMs));
+	const first = Math.ceil(Math.max(0, range.start) / gridMs);
+	const last = Math.floor(Math.min(durationMs, range.end) / gridMs);
+	const divisions: TimelineDivision[] = [];
+	for (let index = first; index <= last; index++) {
+		divisions.push({ timeMs: index * gridMs, major: index % stepsPerInterval === 0 });
+	}
+	return divisions;
 }
 
 export function calculateTimelineScale(durationSeconds: number): TimelineScaleConfig {
@@ -95,6 +114,23 @@ export function scaleTimelineRange(
 	return { start, end: start + scaledSpan };
 }
 
+/** Scale the visible span while the time under `anchorFraction` of the width stays put. */
+export function zoomTimelineRangeAt(
+	range: Range,
+	totalMs: number,
+	minimumSpanMs: number,
+	factor: number,
+	anchorFraction: number,
+): Range {
+	if (totalMs <= 0) return range;
+	const span = range.end - range.start;
+	const fraction = Math.max(0, Math.min(1, anchorFraction));
+	const anchorMs = range.start + span * fraction;
+	const scaledSpan = Math.min(totalMs, Math.max(minimumSpanMs, span * factor));
+	const start = Math.max(0, Math.min(anchorMs - scaledSpan * fraction, totalMs - scaledSpan));
+	return { start, end: start + scaledSpan };
+}
+
 export function resizeTimelineRange(
 	range: Range,
 	previousTotalMs: number,
@@ -124,7 +160,8 @@ export function normalizeWheelDeltaToPixels(delta: number, deltaMode: number) {
 }
 
 export function formatTimeLabel(milliseconds: number, intervalMs: number) {
-	const digits = intervalMs < 250 ? 2 : intervalMs < 1000 ? 1 : 0;
+	// Quarter seconds need two decimals, or 1.75 s would read as 1.8.
+	const digits = intervalMs < 250 || intervalMs % 100 !== 0 ? 2 : intervalMs % 1000 !== 0 ? 1 : 0;
 	const factor = 10 ** digits;
 	const safeMs = Number.isFinite(milliseconds) ? Math.max(0, milliseconds) : 0;
 	const total =

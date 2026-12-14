@@ -20,7 +20,6 @@
 	"sourceLoadError": "Impossibile caricare la sorgente. Seleziona di nuovo uno schermo.",
 	"recordingSetup": "Configurazione registrazione",
 	"chooseSource": "Scegli sorgente di registrazione",
-	"pickSource": "Scegli sorgente",
 	"sourcesLoadError": "Impossibile caricare le sorgenti. Aggiorna l’elenco.",
 	"selectionUnavailable": "Non puoi selezionare una sorgente durante la registrazione.",
 	"selectionError": "Impossibile selezionare questa sorgente. Riprova al termine della registrazione.",

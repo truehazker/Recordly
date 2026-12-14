@@ -1,4 +1,8 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import {
+	DEFAULT_ECHO_CANCELLATION_MODE,
+	type EchoCancellationMode,
+} from "../../src/shared/recordingAudio";
 import type {
 	CursorInteractionType,
 	CursorTelemetryPoint,
@@ -32,6 +36,7 @@ export let nativeCaptureTargetPath: string | null = null;
 export let nativeCaptureStopRequested = false;
 export let nativeCaptureSystemAudioPath: string | null = null;
 export let nativeCaptureMicrophonePath: string | null = null;
+export let nativeCaptureEchoCancellation: EchoCancellationMode = DEFAULT_ECHO_CANCELLATION_MODE;
 export let nativeCapturePaused = false;
 
 // ── Native cursor monitor ─────────────────────────────────────────────────────
@@ -161,6 +166,9 @@ export function setNativeCaptureSystemAudioPath(v: string | null) {
 }
 export function setNativeCaptureMicrophonePath(v: string | null) {
 	nativeCaptureMicrophonePath = v;
+}
+export function setNativeCaptureEchoCancellation(v: EchoCancellationMode) {
+	nativeCaptureEchoCancellation = v;
 }
 export function setNativeCapturePaused(v: boolean) {
 	nativeCapturePaused = v;

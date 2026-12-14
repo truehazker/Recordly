@@ -202,7 +202,8 @@
 		"panTimeline": "Pan Timeline",
 		"zoomTimeline": "Zoom Timeline",
 		"cycleAnnotations": "Cycle Annotations",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "Step One Frame"
 	},
 	"actions": {
 		"saveAgain": "Save Again",

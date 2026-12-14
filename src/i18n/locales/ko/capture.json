@@ -20,7 +20,6 @@
 	"sourceLoadError": "녹화 소스를 불러올 수 없습니다. 화면을 다시 선택하세요.",
 	"recordingSetup": "녹화 설정",
 	"chooseSource": "녹화 소스 선택",
-	"pickSource": "소스 선택",
 	"sourcesLoadError": "녹화 소스를 불러올 수 없습니다. 목록을 새로 고치세요.",
 	"selectionUnavailable": "녹화 중에는 소스를 선택할 수 없습니다.",
 	"selectionError": "소스를 선택할 수 없습니다. 녹화가 끝난 후 다시 시도하세요.",

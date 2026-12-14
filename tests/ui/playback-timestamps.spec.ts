@@ -28,20 +28,9 @@ test("playback timestamps keep digits and transport buttons stationary", async (
 		const original = slots.map((slot) => slot.textContent);
 		const positions = [];
 		// Exercise every digit independently of the short fixture's duration.
-		for (const value of [
-			"0:00.0",
-			"0:11.1",
-			"0:22.2",
-			"0:33.3",
-			"0:44.4",
-			"0:55.5",
-			"0:06.6",
-			"0:07.7",
-			"0:08.8",
-			"0:09.9",
-			"9:59.9",
-			"1:00.0",
-		]) {
+		for (const value of Array.from({ length: 10 }, (_, digit) =>
+			Array.from({ length: 4 }, () => `${digit}${digit}`).join(":"),
+		)) {
 			for (let i = 0; i < slots.length; i++) slots[i].textContent = value[i];
 			positions.push({
 				buttons: [...root.querySelectorAll("button")].map(

@@ -27,6 +27,7 @@ import {
 import { ZOOM_ROW_ID } from "./core/constants";
 import { useTimelinePresentation } from "./core/TimelinePresentation";
 import { formatPlayheadTime } from "./core/time";
+import { snapSpanToFrames, useTimelineFrameRate } from "./core/timecode";
 import type { AudioPeaksData } from "./core/timelineTypes";
 import { getZoomDisplaySpan, getZoomResizeSpan } from "./core/zoomPresentation";
 import { getSiblingSpans, resolveDragEnd, resolveResizeEnd } from "./dnd/engine";
@@ -121,6 +122,7 @@ export default function Item({
 	const zoomLabel = `${formatNumber(ZOOM_FACTORS[zoomDepth] ?? zoomDepth)}×`;
 	const timeline = useTimelineContext();
 	const presentation = useTimelinePresentation();
+	const frameRate = useTimelineFrameRate();
 	const { previewConfig } = presentation;
 	const clipPresentation =
 		variant === "clip" ? undefined : (suppliedPresentation ?? presentation.clips);
@@ -162,8 +164,15 @@ export default function Item({
 		],
 		[presentation.regions, presentation.zoomTiming, id],
 	);
+	// Edges land on frames first; a nearby cut or playhead still pulls them exactly onto it.
 	const snap = (next: Span, edge?: "start" | "end") =>
-		snapRegionSpan(next, targets, presentation.clips, timeline.pixelsToValue(1), edge);
+		snapRegionSpan(
+			snapSpanToFrames(next, frameRate, edge),
+			targets,
+			presentation.clips,
+			timeline.pixelsToValue(1),
+			edge,
+		);
 	const resizeZoom = (resized: Span, edge: "start" | "end") => {
 		// The untouched end must retain its fractional precision. Rounding it up
 		// can make a long zoom exceed the timeline/neighbor boundary,
@@ -190,7 +199,10 @@ export default function Item({
 			const dragged = timeline.getSpanFromDragEvent(event);
 			if (!dragged) return null;
 			const visualOffset = displaySpan.start - span.start;
-			return { start: dragged.start - visualOffset, end: dragged.end - visualOffset };
+			return snapSpanToFrames(
+				{ start: dragged.start - visualOffset, end: dragged.end - visualOffset },
+				frameRate,
+			);
 		}
 		// Preview renders move both the node and its span prop. Always measure
 		// from the picked-up position, never from that moving DOM rectangle.
@@ -225,10 +237,21 @@ export default function Item({
 			return isZoom ? resizeZoom(resized, edge) : { ...span, [edge]: resized[edge] };
 		}
 		if (isZoom) {
-			return resizeZoom({ ...visibleSpan, [edge]: visibleSpan[edge] + delta }, edge);
+			return resizeZoom(
+				snapSpanToFrames(
+					{ ...visibleSpan, [edge]: visibleSpan[edge] + delta },
+					frameRate,
+					edge,
+				),
+				edge,
+			);
 		}
 		const scale = (span.end - span.start) / (displaySpan.end - displaySpan.start);
-		const next = { ...span, [edge]: span[edge] + delta * scale };
+		const next = snapSpanToFrames(
+			{ ...span, [edge]: span[edge] + delta * scale },
+			frameRate,
+			edge,
+		);
 		const snapToMs = playheadMsRef?.current;
 		if (
 			snapToMs !== undefined &&
@@ -567,7 +590,7 @@ export default function Item({
 							timelineEndMs={displaySpan.end}
 							gain={waveformGain}
 							normalize={waveformNormalize}
-							className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+							className="absolute inset-0 w-full h-full pointer-events-none opacity-80"
 						/>
 					)}
 					{/* Muted overlay for source audio track items */}

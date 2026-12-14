@@ -111,7 +111,7 @@ describe("camera preview pixel density", () => {
 			const options = {
 				renderStill: true,
 				layout: { ...large, radius: 0 },
-				shape: "rectangle" as const,
+				exponent: 2,
 				source: {} as CanvasImageSource,
 				sourceWidth: 1280,
 				sourceHeight: 720,

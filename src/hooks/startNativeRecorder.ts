@@ -6,6 +6,8 @@ export async function startNativeRecorder(
 	context: Pick<
 		RecorderContext,
 		| "systemAudioEnabled"
+		| "systemAudioApp"
+		| "echoCancellation"
 		| "microphoneEnabled"
 		| "microphoneDeviceId"
 		| "nativeScreenRecording"
@@ -49,6 +51,8 @@ export async function startNativeRecorder(
 ) {
 	const {
 		systemAudioEnabled,
+		systemAudioApp,
+		echoCancellation,
 		microphoneEnabled,
 		microphoneDeviceId,
 		nativeScreenRecording,
@@ -92,6 +96,8 @@ export async function startNativeRecorder(
 			capturesMicrophone: microphoneEnabled,
 			microphoneDeviceId,
 			microphoneLabel: micLabel,
+			systemAudioAppBundleId: systemAudioApp?.bundleId,
+			echoCancellation,
 			...(shouldPostStartCountdown ? { startLinuxCapturePaused: true } : {}),
 		});
 		if (nativeResult.success && startWasCancelled()) {
@@ -248,6 +254,17 @@ export async function startNativeRecorder(
 						"System audio is not available for this source. Recording will continue without system audio.",
 					),
 					{ id: "recording-system-audio-unavailable", duration: 10000 },
+				);
+			}
+
+			if (nativeResult.systemAudioAppUnavailable && systemAudioApp) {
+				toast.warning(
+					translate(
+						"notifications.systemAudioAppUnavailable",
+						"{{app}} isn't running, so all computer audio is being recorded.",
+						{ app: systemAudioApp.name },
+					),
+					{ id: "recording-system-audio-app-unavailable", duration: 10000 },
 				);
 			}
 

@@ -1,5 +1,5 @@
 import type { CursorTelemetryPoint } from "@/components/video-editor/types";
-import { DEFAULT_WEBCAM_ROUNDNESS, DEFAULT_WEBCAM_SIZE } from "@/components/video-editor/types";
+import { DEFAULT_WEBCAM_OVERLAY, DEFAULT_WEBCAM_SIZE } from "@/components/video-editor/types";
 import { computeCameraTransform } from "@/components/video-editor/videoPlayback/cameraTransform";
 import { createCursorFollowCameraState } from "@/components/video-editor/videoPlayback/cursorFollowCamera";
 import { getCursorViewportScale } from "@/components/video-editor/videoPlayback/cursorScale";
@@ -74,10 +74,9 @@ export function getNativeStaticLayoutWebcamOverlay(
 		top: Math.round(position.y),
 		size,
 		radius: getWebcamCornerRadiusPx(
-			webcam.roundness ?? DEFAULT_WEBCAM_ROUNDNESS,
+			webcam.roundness ?? DEFAULT_WEBCAM_OVERLAY.roundness,
 			size,
 			size,
-			webcam.shape,
 		),
 		shadowIntensity: getWebcamShadowStrength(webcam.shadow ?? 0),
 		mirror: webcam.mirror !== false,

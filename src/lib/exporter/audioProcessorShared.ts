@@ -1,4 +1,8 @@
-import { SOURCE_AUDIO_NORMALIZE_GAIN } from "@/components/video-editor/audio/audioTypes";
+import {
+	SOURCE_AUDIO_NORMALIZE_GAIN,
+	type SourceAudioTrackVolumes,
+} from "@/components/video-editor/audio/audioTypes";
+import { clampGain } from "@/components/video-editor/audio/previewGain";
 import type {
 	AudioRegion,
 	ClipRegion,
@@ -67,6 +71,43 @@ export function softLimitOfflineMixPeaksInPlace(buffer: AudioBuffer): boolean {
 	return changed;
 }
 
+/**
+ * Effective clip settings: each track's whole-recording volume scales the clip's own volume.
+ * Pass settings already merged over the project defaults; resolveSourceTrackGain adds normalize.
+ */
+export function applySourceAudioTrackVolumes(
+	settings: SourceAudioTrackSettings,
+	trackVolumes: SourceAudioTrackVolumes | undefined,
+): SourceAudioTrackSettings {
+	const result = { ...settings };
+	for (const [trackId, trackVolume] of Object.entries(trackVolumes ?? {})) {
+		if (trackVolume === undefined) continue;
+		const setting = settings[trackId];
+		result[trackId] = {
+			volume: clampGain(trackVolume * (setting?.volume ?? 1)),
+			normalize: setting?.normalize ?? false,
+		};
+	}
+	return result;
+}
+
+/** Exporters merge clip settings over the defaults, so fold track volumes into both levels. */
+export function applySourceAudioTrackVolumesForExport(
+	defaults: SourceAudioTrackSettings | undefined,
+	settingsByClip: Record<string, SourceAudioTrackSettings> | undefined,
+	trackVolumes: SourceAudioTrackVolumes | undefined,
+) {
+	return {
+		sourceAudioTrackSettings: applySourceAudioTrackVolumes(defaults ?? {}, trackVolumes),
+		sourceAudioTrackSettingsByClip: Object.fromEntries(
+			Object.entries(settingsByClip ?? {}).map(([clipId, settings]) => [
+				clipId,
+				applySourceAudioTrackVolumes({ ...defaults, ...settings }, trackVolumes),
+			]),
+		),
+	};
+}
+
 export function resolveSourceTrackGain(
 	sourceAudioTrackSettings: SourceAudioTrackSettings | undefined,
 	trackId: "mic" | "system" | "mixed",
@@ -76,7 +117,7 @@ export function resolveSourceTrackGain(
 		return 1;
 	}
 	const normalizeGain = settings.normalize ? SOURCE_AUDIO_NORMALIZE_GAIN : 1;
-	return Math.max(0, Math.min(2, settings.volume * normalizeGain));
+	return clampGain(settings.volume * normalizeGain);
 }
 
 export function getSourceTrackIdFromPath(audioPath: string): SourceTrackId {

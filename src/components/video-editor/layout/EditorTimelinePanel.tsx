@@ -129,6 +129,8 @@ export function EditorTimelinePanel(props: Props) {
 				trimRegions={timeline.trimRegions}
 				clipRegions={timeline.clipRegions}
 				onClipSplit={clipCommands.handleClipSplit}
+				cutToolActive={timeline.cutToolActive}
+				onCutToolActiveChange={timeline.setCutToolActive}
 				onClipMerge={clipCommands.handleClipMerge}
 				canMergeClips={clipCommands.canMergeClips}
 				onClipDelete={clipCommands.handleClipDelete}
@@ -206,15 +208,10 @@ export function EditorTimelinePanel(props: Props) {
 					}
 				}}
 				onTrackCountChange={setTrackCount}
-				showSourceAudioTrack={timeline.clipRegions.some((clip) => clip.showSourceAudio)}
 				sourceAudioResourceVersion={timeline.sourceAudioFallbackRefreshKey}
-				sourceAudioTrackSettings={audio.getSourceAudioTrackSettingsForClip(
-					timeline.selectedClipId,
-				)}
 				getSourceAudioTrackSettingsForClip={audio.getSourceAudioTrackSettingsForClip}
-				onSelectedClipSourceAudioTrackVolumeChange={
-					audio.onSelectedClipSourceAudioTrackVolumeChange
-				}
+				sourceAudioTrackVolumes={timeline.sourceAudioTrackVolumes}
+				onSourceAudioTrackVolumeChange={audio.onSourceAudioTrackVolumeChange}
 				onSourceAudioAvailabilityChange={timeline.setHasClipSourceAudio}
 				onSourceAudioTracksMetaChange={audio.onSourceAudioTracksMetaChange}
 			/>

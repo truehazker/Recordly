@@ -22,15 +22,10 @@ export function KeyboardShortcutsHelp() {
 			.replace(/\bSpace\b/g, te("spaceKey", "Space"))
 			.replace(/\bScroll\b/g, te("scrollKey", "Scroll"));
 
-	const [scrollLabels, setScrollLabels] = useState({
-		pan: "Shift + Scroll",
-		zoom: "Ctrl + Scroll",
-	});
+	const [panLabel, setPanLabel] = useState("Shift + Scroll");
 
 	useEffect(() => {
-		Promise.all([formatShortcut(["shift", "Scroll"]), formatShortcut(["mod", "Scroll"])]).then(
-			([pan, zoom]) => setScrollLabels({ pan, zoom }),
-		);
+		void formatShortcut(["shift", "Scroll"]).then(setPanLabel);
 	}, []);
 
 	return (
@@ -69,15 +64,21 @@ export function KeyboardShortcutsHelp() {
 					<div className="pt-1 border-t border-foreground/5 mt-1">
 						<div className="flex items-center justify-between">
 							<span className="text-muted-foreground">
+								{t("keyboardShortcuts.stepFrame")}
+							</span>
+							<Kbd>← / →</Kbd>
+						</div>
+						<div className="flex items-center justify-between mt-1.5">
+							<span className="text-muted-foreground">
 								{t("keyboardShortcuts.panTimeline")}
 							</span>
-							<Kbd>{bindingLabel(scrollLabels.pan)}</Kbd>
+							<Kbd>{bindingLabel(panLabel)}</Kbd>
 						</div>
 						<div className="flex items-center justify-between mt-1.5">
 							<span className="text-muted-foreground">
 								{t("keyboardShortcuts.zoomTimeline")}
 							</span>
-							<Kbd>{bindingLabel(scrollLabels.zoom)}</Kbd>
+							<Kbd>{bindingLabel("Scroll")}</Kbd>
 						</div>
 						<div className="flex items-center justify-between mt-1.5">
 							<span className="text-muted-foreground">

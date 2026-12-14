@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, ipcMain, type WebContents } from "electron";
+import type { HudInteractiveBounds } from "../src/components/launch/hudMousePassthrough";
 import {
 	getHudCaptureExcludedProcessIds,
 	shouldProtectHudCapture,
@@ -71,13 +72,7 @@ let hudOverlayMouseReassertTimer: NodeJS.Timeout | null = null;
 let hudOverlayRecordingActive = false;
 let hudCaptureStarting = false;
 let hudOverlayWebcamPreviewVisible = false;
-let hudOverlayInteractiveBounds: Array<{
-	left: number;
-	top: number;
-	right: number;
-	bottom: number;
-	shape?: "ellipse";
-}> | null = null;
+let hudOverlayInteractiveBounds: HudInteractiveBounds[] | null = null;
 let countdownWindow: BrowserWindow | null = null;
 let capturePickerWindows: BrowserWindow[] = [];
 let areaRecordingBorderWindow: BrowserWindow | null = null;
@@ -557,10 +552,7 @@ ipcMain.on(
 	"hud-overlay-set-interactive-bounds",
 	(
 		event,
-		bounds:
-			| Array<{ left: number; top: number; right: number; bottom: number; shape?: "ellipse" }>
-			| null
-			| undefined,
+		bounds: HudInteractiveBounds[] | null | undefined,
 		recordingShape?: HudOverlayRegion[],
 	) => {
 		const win = getHudOverlayWindow();

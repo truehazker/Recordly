@@ -69,15 +69,10 @@ export function KeyboardShortcutsDialog({
 }: KeyboardShortcutsDialogProps) {
 	const { shortcuts, isMac, openConfig } = useShortcuts();
 	const t = useScopedT("editor");
-	const [scrollLabels, setScrollLabels] = useState({
-		pan: "Shift + Scroll",
-		zoom: "Ctrl + Scroll",
-	});
+	const [panLabel, setPanLabel] = useState("Shift + Scroll");
 
 	useEffect(() => {
-		Promise.all([formatShortcut(["shift", "Scroll"]), formatShortcut(["mod", "Scroll"])]).then(
-			([pan, zoom]) => setScrollLabels({ pan, zoom }),
-		);
+		void formatShortcut(["shift", "Scroll"]).then(setPanLabel);
 	}, []);
 
 	return (
@@ -128,7 +123,7 @@ export function KeyboardShortcutsDialog({
 									{t("keyboardShortcuts.panTimeline")}
 								</p>
 								<kbd className="mt-2 inline-flex rounded border border-foreground/10 bg-foreground/10 px-2 py-1 font-mono text-[#2563EB]">
-									{scrollLabels.pan}
+									{panLabel}
 								</kbd>
 							</div>
 							<div className="rounded-lg border border-foreground/5 bg-foreground/5 px-3 py-2.5">
@@ -136,7 +131,7 @@ export function KeyboardShortcutsDialog({
 									{t("keyboardShortcuts.zoomTimeline")}
 								</p>
 								<kbd className="mt-2 inline-flex rounded border border-foreground/10 bg-foreground/10 px-2 py-1 font-mono text-[#2563EB]">
-									{scrollLabels.zoom}
+									{"Scroll"}
 								</kbd>
 							</div>
 							<div className="rounded-lg border border-foreground/5 bg-foreground/5 px-3 py-2.5">

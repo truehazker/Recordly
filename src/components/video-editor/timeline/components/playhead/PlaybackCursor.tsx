@@ -6,10 +6,10 @@ import {
 	getPlayheadDisplayTime,
 	getTimeAtClipSeam,
 } from "../../core/clipPresentation";
-import { formatPlayheadTime } from "../../core/time";
+import { formatTimecode, useTimelineFrameRate } from "../../core/timecode";
 
 const PLAYHEAD_HANDLE_WIDTH_PX = 16;
-const PLAYHEAD_PILL_WIDTH_PX = 68;
+const PLAYHEAD_PILL_WIDTH_PX = 80;
 
 interface PlaybackCursorProps {
 	clips: ClipPresentation[];
@@ -31,6 +31,7 @@ export default function PlaybackCursor({
 	isLoading = false,
 }: PlaybackCursorProps) {
 	const { sidebarWidth, direction, range, valueToPixels, pixelsToValue } = useTimelineContext();
+	const fps = useTimelineFrameRate();
 	const sideProperty = direction === "rtl" ? "right" : "left";
 	const [isDragging, setIsDragging] = useState(false);
 	const [isHovered, setIsHovered] = useState(false);
@@ -115,7 +116,7 @@ export default function PlaybackCursor({
 			>
 				<button
 					type="button"
-					aria-label={`Playhead ${formatPlayheadTime(clampedTime)}`}
+					aria-label={`Playhead ${formatTimecode(clampedTime, fps)}`}
 					data-testid="playhead-cap"
 					onMouseEnter={() => setIsHovered(true)}
 					onMouseLeave={() => setIsHovered(false)}
@@ -144,7 +145,7 @@ export default function PlaybackCursor({
 							expanded ? "opacity-100" : "opacity-0",
 						)}
 					>
-						{formatPlayheadTime(clampedTime)}
+						{formatTimecode(clampedTime, fps)}
 					</span>
 				</button>
 			</div>

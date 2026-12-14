@@ -1,6 +1,7 @@
 export const SHORTCUT_ACTIONS = [
 	"addZoom",
 	"splitClip",
+	"cutTool",
 	"trimStart",
 	"trimEnd",
 	"addAnnotation",
@@ -43,6 +44,10 @@ export const CLEAR_ALL_ZOOMS_SHORTCUT: ShortcutBinding = {
 export const OPEN_EXPORT_MENU_SHORTCUT: ShortcutBinding = { key: "e", ctrl: true };
 export const COPY_SELECTED_SHORTCUT: ShortcutBinding = { key: "c", ctrl: true };
 export const PASTE_SHORTCUT: ShortcutBinding = { key: "v", ctrl: true };
+export const UNDO_SHORTCUT: ShortcutBinding = { key: "z", ctrl: true };
+export const REDO_SHORTCUT: ShortcutBinding = { key: "z", ctrl: true, shift: true };
+/** Windows and Linux editors also redo with Ctrl+Y. */
+export const REDO_ALTERNATE_SHORTCUT: ShortcutBinding = { key: "y", ctrl: true };
 
 export const FIXED_SHORTCUTS: FixedShortcut[] = [
 	{ label: "Cycle Annotations Forward", display: "Tab", bindings: [{ key: "tab" }] },
@@ -59,9 +64,14 @@ export const FIXED_SHORTCUTS: FixedShortcut[] = [
 	{ label: "Copy Selected", bindings: [COPY_SELECTED_SHORTCUT] },
 	{ label: "Paste", bindings: [PASTE_SHORTCUT] },
 	{ label: "Clear All Zooms", bindings: [CLEAR_ALL_ZOOMS_SHORTCUT] },
+	{
+		label: "Step One Frame",
+		display: "← / →",
+		bindings: [{ key: "arrowleft" }, { key: "arrowright" }],
+	},
 	{ label: "Open Export Menu", bindings: [OPEN_EXPORT_MENU_SHORTCUT] },
 	{ label: "Pan Timeline", display: "Shift + Scroll", bindings: [] },
-	{ label: "Zoom Timeline", display: "Ctrl + Scroll", bindings: [] },
+	{ label: "Zoom Timeline", display: "Scroll", bindings: [] },
 ];
 
 export type ShortcutConflict =
@@ -98,6 +108,7 @@ export function findConflict(
 export const DEFAULT_SHORTCUTS: ShortcutsConfig = {
 	addZoom: { key: "z" },
 	splitClip: { key: "b", ctrl: true },
+	cutTool: { key: "b" },
 	trimStart: { key: "q" },
 	trimEnd: { key: "w" },
 	addAnnotation: { key: "a" },
@@ -110,6 +121,7 @@ export const DEFAULT_SHORTCUTS: ShortcutsConfig = {
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
 	addZoom: "Add Zoom",
 	splitClip: "Split Clip",
+	cutTool: "Cut Tool",
 	trimStart: "Trim Start to Playhead",
 	trimEnd: "Trim End to Playhead",
 	addAnnotation: "Add Annotation",
@@ -119,21 +131,29 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
 	playPause: "Play / Pause",
 };
 
+/**
+ * The Latin letter a shortcut means. Layouts that type another script (Cyrillic, Greek)
+ * or a macOS Option symbol fall back to the key's QWERTY position, as native Mac apps do.
+ */
+export function getShortcutLetter(e: Pick<KeyboardEvent, "key" | "code">): string | null {
+	const key = e.key.toLowerCase();
+	if (/^[a-z]$/.test(key)) return key;
+	const position = /^Key([A-Z])$/.exec(e.code ?? "");
+	return position ? position[1].toLowerCase() : null;
+}
+
+/** `literal` matches only the typed character, so a shortcut saved for that character wins. */
 export function matchesShortcut(
 	e: KeyboardEvent,
 	binding: ShortcutBinding,
 	isMacPlatform: boolean,
-	physicalLetter?: "option" | "primary",
+	match: "letter" | "literal" = "letter",
 ): boolean {
 	const key = binding.key.toLowerCase();
-	const reportedKey = e.key.toLowerCase();
-	const physicalLetterMatches =
-		((physicalLetter === "option" && isMacPlatform && e.altKey) ||
-			(physicalLetter === "primary" && binding.ctrl && !e.altKey)) &&
-		/^[a-z]$/.test(key) &&
-		!/^[a-z]$/.test(reportedKey) &&
-		e.code === `Key${key.toUpperCase()}`;
-	if (reportedKey !== key && !physicalLetterMatches) return false;
+	const keyMatches =
+		e.key.toLowerCase() === key ||
+		(match === "letter" && /^[a-z]$/.test(key) && getShortcutLetter(e) === key);
+	if (!keyMatches) return false;
 
 	const primaryMod = isMacPlatform ? e.metaKey : e.ctrlKey;
 	if (primaryMod !== !!binding.ctrl) return false;
@@ -142,6 +162,28 @@ export function matchesShortcut(
 
 	return true;
 }
+
+/** Keys typed here edit text, so they must not trigger editor shortcuts. Sliders and toggles don't. */
+export function isTextEntryTarget(target: EventTarget | null): boolean {
+	if (target instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(target.type);
+	return (
+		target instanceof HTMLTextAreaElement ||
+		target instanceof HTMLSelectElement ||
+		(target as HTMLElement | null)?.isContentEditable === true
+	);
+}
+
+const NON_TEXT_INPUT_TYPES = new Set([
+	"button",
+	"checkbox",
+	"color",
+	"file",
+	"image",
+	"radio",
+	"range",
+	"reset",
+	"submit",
+]);
 
 const KEY_LABELS: Record<string, string> = {
 	" ": "Space",
@@ -179,7 +221,8 @@ export function mergeWithDefaults(partial: StoredShortcutsConfig): ShortcutsConf
 	) {
 		merged.splitClip = DEFAULT_SHORTCUTS.splitClip;
 	}
-	for (const action of ["trimStart", "trimEnd"] as const) {
+	// Actions added after release take their default only where it is still free.
+	for (const action of ["trimStart", "trimEnd", "cutTool"] as const) {
 		if (partial[action]) continue;
 		const { key } = DEFAULT_SHORTCUTS[action];
 		const modifiers = [

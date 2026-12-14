@@ -82,26 +82,38 @@ describe("normalizeProjectEditor", () => {
 		expect(normalizeProjectEditor({ padding: saved }).padding).toEqual(saved);
 	});
 
-	it("defaults new cameras to circle and resets legacy project radius to its shape default", () => {
-		expect(normalizeProjectEditor({}).webcam.shape).toBe("circle");
+	it("defaults new cameras to a circle and keeps how legacy shapes looked", () => {
+		expect(normalizeProjectEditor({}).webcam).toMatchObject({
+			roundness: 100,
+			cornerSmoothing: 0,
+		});
+		// A saved camera without a shape was a squircle of superellipse exponent 2.4.
 		const legacy = normalizeProjectEditor({ webcam: { roundness: 100 } as never });
 		expect(legacy.webcam).toMatchObject({
-			shape: "squircle",
 			roundness: 20,
+			cornerSmoothing: 26,
 			roundnessVersion: 1,
 		});
-		expect(normalizeProjectEditor(legacy).webcam.roundness).toBe(20);
-		for (const shape of ["circle", "squircle", "rectangle"] as const) {
-			const editor = normalizeProjectEditor({
-				webcam: { shape, width: 50, height: 30, roundness: 100 } as never,
-			});
-			expect(normalizeProjectEditor(JSON.parse(JSON.stringify(editor))).webcam).toMatchObject(
-				{
-					shape,
-					roundness: 20,
-				},
-			);
-		}
+		const reopen = (webcam: unknown) =>
+			normalizeProjectEditor(
+				JSON.parse(JSON.stringify(normalizeProjectEditor({ webcam: webcam as never }))),
+			).webcam;
+		expect(reopen(legacy.webcam)).toMatchObject({ roundness: 20, cornerSmoothing: 26 });
+		expect(
+			reopen({ shape: "circle", width: 50, height: 30, roundness: 40, roundnessVersion: 1 }),
+		).toMatchObject({ width: 50, height: 50, roundness: 100, cornerSmoothing: 0 });
+		expect(reopen({ shape: "rectangle", width: 50, height: 30, roundness: 100 })).toMatchObject(
+			{ width: 50, height: 30, roundness: 20, cornerSmoothing: 0 },
+		);
+		expect(
+			reopen({
+				width: 50,
+				height: 30,
+				roundness: 40,
+				cornerSmoothing: 70,
+				roundnessVersion: 1,
+			}),
+		).toMatchObject({ width: 50, height: 30, roundness: 40, cornerSmoothing: 70 });
 	});
 
 	it.each([
@@ -280,6 +292,7 @@ describe("loaded clip sequence migration", () => {
 			autoCaptions: value.autoCaptions,
 			sourceAudioTrackSettingsByClip: value.sourceAudioTrackSettingsByClip ?? {},
 			defaultSourceAudioTrackSettings: value.defaultSourceAudioTrackSettings ?? {},
+			sourceAudioTrackVolumes: value.sourceAudioTrackVolumes ?? {},
 			selectedZoomId: null,
 			selectedClipId: null,
 			selectedAnnotationId: null,
@@ -438,6 +451,19 @@ it("discards saved source audio overrides for absent clips before IDs can be reu
 			sourceAudioTrackSettingsByClip: { "clip-1": stale },
 		}).sourceAudioTrackSettingsByClip,
 	).toEqual({});
+});
+
+it("keeps saved track volumes above 100%, silences negatives and drops damaged values", () => {
+	expect(
+		normalizeProjectEditor({
+			sourceAudioTrackVolumes: { mic: 3.5, system: -1, mixed: Number.NaN, bad: "2" as never },
+		}).sourceAudioTrackVolumes,
+	).toEqual({ mic: 3.5, system: 0 });
+	for (const damaged of [undefined, null, [0.5], "loud"])
+		expect(
+			normalizeProjectEditor({ sourceAudioTrackVolumes: damaged as never })
+				.sourceAudioTrackVolumes,
+		).toEqual({});
 });
 
 it("ignores legacy export preferences when opening and resaving a project", async () => {

@@ -10,6 +10,7 @@ import {
 	FIXED_SHORTCUTS,
 	findConflict,
 	formatBinding,
+	getShortcutLetter,
 	SHORTCUT_ACTIONS,
 	SHORTCUT_LABELS,
 	type ShortcutAction,
@@ -50,6 +51,7 @@ export function ShortcutsConfigDialog({
 				"Delete Selected (alt)": "deleteSelectedAlt",
 				"Copy Selected": "copySelected",
 				Paste: "paste",
+				"Step One Frame": "stepFrame",
 				"Pan Timeline": "panTimeline",
 				"Zoom Timeline": "zoomTimeline",
 				"Open Export Menu": "openExportMenu",
@@ -98,7 +100,8 @@ export function ShortcutsConfigDialog({
 			if (MODIFIER_KEYS.has(e.key)) return;
 
 			const binding: ShortcutBinding = {
-				key: e.key.toLowerCase(),
+				// Save letters by key position, so a shortcut set in one layout works in all of them.
+				key: getShortcutLetter(e) ?? e.key.toLowerCase(),
 				...(e.ctrlKey || e.metaKey ? { ctrl: true } : {}),
 				...(e.shiftKey ? { shift: true } : {}),
 				...(e.altKey ? { alt: true } : {}),

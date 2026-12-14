@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	getHudInteractiveBounds,
-	isPointerOverHudSurface,
-	mergeHudInteractiveBounds,
-	shouldRestoreHudMousePassthroughAfterDrag,
-} from "./hudMousePassthrough";
+import { getHudInteractiveBounds, isPointerOverHudSurface } from "./hudMousePassthrough";
 
 const hudBounds = { left: 100, top: 200, right: 300, bottom: 260 };
 
@@ -13,7 +8,7 @@ describe("HUD DOM surface collection", () => {
 	it("reads live camera and popup rectangles separately and preserves the circular hit shape", () => {
 		let cameraLeft = 500;
 		const camera = {
-			dataset: { floatingWebcamPreview: "" },
+			dataset: { floatingWebcamPreview: "circle", cornerRadius: "115", cornerExponent: "2" },
 			getBoundingClientRect: () => ({
 				left: cameraLeft,
 				top: 100,
@@ -30,12 +25,25 @@ describe("HUD DOM surface collection", () => {
 			top: 100,
 			right: 730,
 			bottom: 330,
-			shape: "ellipse",
+			corner: { radius: 115, exponent: 2 },
 		});
 		expect(isPointerOverHudSurface(first, 400, 230)).toBe(false);
 		expect(isPointerOverHudSurface(first, 295, 255)).toBe(true);
 		cameraLeft = 550;
 		expect(getHudInteractiveBounds(root)[0].left).toBe(550);
+	});
+	it("follows a smoothed camera's corners, which fill more of the box than a circle", () => {
+		const camera = {
+			dataset: { cornerRadius: "105.8", cornerExponent: "3" },
+			getBoundingClientRect: () => ({ left: 500, top: 100, right: 730, bottom: 330 }),
+		};
+		const bounds = getHudInteractiveBounds({
+			querySelectorAll: () => [camera],
+		} as unknown as Document);
+		expect(isPointerOverHudSurface(bounds, 505, 105)).toBe(false);
+		// Outside a circle of the same radius, inside the superellipse.
+		expect(isPointerOverHudSurface(bounds, 530, 130)).toBe(true);
+		expect(isPointerOverHudSurface(bounds, 615, 215)).toBe(true);
 	});
 	it("drops exiting and hidden toast cards while retaining the visible card's full bounds", () => {
 		const cards = [{}, { hidden: "true" }, { exiting: "true" }].map((dataset) => ({
@@ -76,47 +84,15 @@ describe("visible HUD hit areas", () => {
 		);
 	});
 	it("passes clicks through the transparent corners around the circular camera", () => {
-		const camera = { left: 500, top: 150, right: 730, bottom: 380, shape: "ellipse" as const };
+		const camera = {
+			left: 500,
+			top: 150,
+			right: 730,
+			bottom: 380,
+			corner: { radius: 115, exponent: 2 },
+		};
 		expect(isPointerOverHudSurface([camera], 501, 151)).toBe(false);
 		expect(isPointerOverHudSurface([camera], 615, 265)).toBe(true);
 		expect(isPointerOverHudSurface([camera, hudBounds], 180, 230)).toBe(true);
-	});
-});
-
-describe("mergeHudInteractiveBounds", () => {
-	it("returns null when there are no interactive bounds", () => {
-		expect(mergeHudInteractiveBounds([null, undefined])).toBeNull();
-	});
-
-	it("merges the dropdown, bar, and webcam preview bounds", () => {
-		expect(
-			mergeHudInteractiveBounds([
-				{ left: 120, top: 220, right: 260, bottom: 320 },
-				{ left: 100, top: 200, right: 300, bottom: 260 },
-				{ left: 140, top: 280, right: 340, bottom: 430 },
-			]),
-		).toEqual({ left: 100, top: 200, right: 340, bottom: 430 });
-	});
-});
-
-describe("shouldRestoreHudMousePassthroughAfterDrag", () => {
-	it("keeps the HUD interactive when the pointer is still inside the HUD", () => {
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 180, 230)).toBe(false);
-	});
-
-	it("keeps the HUD interactive when the pointer ends on the HUD edge", () => {
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 100, 200)).toBe(false);
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 300, 260)).toBe(false);
-	});
-
-	it("restores passthrough when the pointer ends outside the HUD", () => {
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 99, 230)).toBe(true);
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 180, 199)).toBe(true);
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 301, 230)).toBe(true);
-		expect(shouldRestoreHudMousePassthroughAfterDrag(hudBounds, 180, 261)).toBe(true);
-	});
-
-	it("restores passthrough when no HUD bounds are available", () => {
-		expect(shouldRestoreHudMousePassthroughAfterDrag(null, 180, 230)).toBe(true);
 	});
 });

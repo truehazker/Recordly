@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Zoom hinzufügen",
+		"cutTool": "Schnittwerkzeug",
 		"addTrim": "Trimmen hinzufügen",
 		"addSpeed": "Geschwindigkeit hinzufügen",
 		"addAnnotation": "Anmerkung hinzufügen",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "Ausgewählte löschen (Alt)",
 		"panTimeline": "Zeitleiste verschieben",
 		"zoomTimeline": "Zeitleiste zoomen",
+		"stepFrame": "Ein Bild weiter",
 		"openExportMenu": "Exportmenü öffnen"
 	}
 }

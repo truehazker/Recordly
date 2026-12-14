@@ -80,5 +80,8 @@
 	"recordingRelinkFailed": "De opname kon niet opnieuw worden gekoppeld",
 	"pauseRecordingTrackFailed": "De schermopname is gepauzeerd, maar een camera- of audiotrack kon niet worden gepauzeerd.",
 	"resumeRecordingTrackFailed": "De schermopname is hervat, maar een camera- of audiotrack kon niet worden hervat.",
-	"captionFilesSaveFailed": "De video is opgeslagen, maar sommige ondertitelbestanden konden niet worden opgeslagen."
+	"captionFilesSaveFailed": "De video is opgeslagen, maar sommige ondertitelbestanden konden niet worden opgeslagen.",
+	"systemAudioAppUnavailable": "{{app}} is niet geopend, dus alle computeraudio wordt opgenomen.",
+	"systemAudioAppStoppedAllAudio": "Het geluid van de gekozen app stopte halverwege, dus de rest van de opname bevat alle computeraudio.",
+	"systemAudioAppStoppedSilent": "Het geluid van de gekozen app stopte halverwege, dus de rest van de opname bevat geen computeraudio."
 }

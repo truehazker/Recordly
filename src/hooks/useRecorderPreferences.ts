@@ -10,6 +10,12 @@ import {
 } from "@/lib/recordingPermissions";
 import { hasCompletedOnboarding } from "@/shared/onboarding";
 import {
+	DEFAULT_ECHO_CANCELLATION_MODE,
+	type EchoCancellationMode,
+	parseEchoCancellationMode,
+	type SystemAudioApp,
+} from "@/shared/recordingAudio";
+import {
 	type BrowserMicrophoneProfile,
 	DEFAULT_BROWSER_MICROPHONE_PROFILE,
 	normalizeBrowserMicrophoneProfile,
@@ -22,6 +28,13 @@ export function useRecorderPreferences() {
 	const [microphoneDeviceId, setMicrophoneDeviceId] = useState<string | undefined>(undefined);
 
 	const [systemAudioEnabled, setSystemAudioEnabled] = useState(false);
+
+	/** Null records all system sound. */
+	const [systemAudioApp, setSystemAudioApp] = useState<SystemAudioApp | null>(null);
+
+	const [echoCancellation, setEchoCancellation] = useState<EchoCancellationMode>(
+		DEFAULT_ECHO_CANCELLATION_MODE,
+	);
 
 	const [webcamEnabled, setWebcamEnabled] = useState(false);
 
@@ -42,6 +55,8 @@ export function useRecorderPreferences() {
 		microphoneEnabled: false,
 		microphoneDeviceId: false,
 		systemAudioEnabled: false,
+		systemAudioApp: false,
+		echoCancellation: false,
 		webcamEnabled: false,
 		webcamDeviceId: false,
 		countdownDelay: false,
@@ -129,6 +144,14 @@ export function useRecorderPreferences() {
 				}
 				if (!edited.current.systemAudioEnabled)
 					setSystemAudioEnabled(result.systemAudioEnabled);
+				if (!edited.current.systemAudioApp && result.systemAudioAppBundleId) {
+					setSystemAudioApp({
+						bundleId: result.systemAudioAppBundleId,
+						name: result.systemAudioAppName || result.systemAudioAppBundleId,
+					});
+				}
+				if (!edited.current.echoCancellation)
+					setEchoCancellation(parseEchoCancellationMode(result.echoCancellation));
 				if (!edited.current.webcamEnabled) setWebcamEnabled(result.webcamEnabled);
 				if (!edited.current.webcamDeviceId && result.webcamDeviceId) {
 					setWebcamDeviceId(result.webcamDeviceId);
@@ -162,6 +185,21 @@ export function useRecorderPreferences() {
 		void window.electronAPI.setRecordingPreferences({ systemAudioEnabled: enabled });
 	}, []);
 
+	const persistSystemAudioApp = useCallback((selected: SystemAudioApp | null) => {
+		edited.current.systemAudioApp = true;
+		setSystemAudioApp(selected);
+		void window.electronAPI.setRecordingPreferences({
+			systemAudioAppBundleId: selected?.bundleId ?? "",
+			systemAudioAppName: selected?.name ?? "",
+		});
+	}, []);
+
+	const persistEchoCancellation = useCallback((mode: EchoCancellationMode) => {
+		edited.current.echoCancellation = true;
+		setEchoCancellation(mode);
+		void window.electronAPI.setRecordingPreferences({ echoCancellation: mode });
+	}, []);
+
 	const persistWebcamEnabled = useCallback((enabled: boolean) => {
 		edited.current.webcamEnabled = true;
 		setWebcamEnabled(enabled);
@@ -179,6 +217,8 @@ export function useRecorderPreferences() {
 		setMicrophoneEnabled,
 		microphoneDeviceId,
 		systemAudioEnabled,
+		systemAudioApp,
+		echoCancellation,
 		webcamEnabled,
 		webcamDeviceId,
 		countdownDelay,
@@ -189,6 +229,8 @@ export function useRecorderPreferences() {
 		persistMicrophoneEnabled,
 		persistMicrophoneDeviceId,
 		persistSystemAudioEnabled,
+		persistSystemAudioApp,
+		persistEchoCancellation,
 		persistWebcamEnabled,
 		persistWebcamDeviceId,
 	};

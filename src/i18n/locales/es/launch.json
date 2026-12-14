@@ -17,6 +17,7 @@
 		"micToggleDisabledTip": "El micrófono no se puede alternar durante la grabación",
 		"disableWebcam": "Desactivar superposición de cámara",
 		"cameraSettings": "Ajustes de cámara",
+		"cameraRoundness": "Redondeo",
 		"enableWebcam": "Activar superposición de cámara",
 		"countdownDelay": "Retraso de cuenta regresiva",
 		"noDelay": "Sin retraso",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} está actualizado.",
 			"availableTitle": "Recordly {{version}} está disponible.",
 			"availableGenericTitle": "Hay una actualización disponible."
-		}
+		},
+		"allSystemSound": "Todo el audio del ordenador",
+		"systemSoundSource": "Grabar sonido de",
+		"systemSoundSourceShort": "Fuente",
+		"loadingApps": "Cargando apps…",
+		"appNotRunning": "No está abierta",
+		"back": "Atrás",
+		"echoCancellation": "Cancelación de eco",
+		"echoCancellationAuto": "Automática",
+		"echoCancellationHint": "Quita el audio del ordenador que el micrófono capta de los altavoces. En automático se omite con auriculares."
 	},
 	"sourceSelector": {
 		"loadingSources": "Cargando fuentes...",

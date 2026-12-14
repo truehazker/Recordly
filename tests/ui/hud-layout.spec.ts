@@ -1,41 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { installDesktopBridge } from "./bridge";
 
-for (const reducedMotion of ["reduce", "no-preference"] as const) {
-	test(`HUD source label respects ${reducedMotion} motion preference on hover`, async ({
-		page,
-	}) => {
-		await page.emulateMedia({ reducedMotion });
-		await installDesktopBridge(page);
-		await page.addInitScript(() => {
-			window.electronAPI.getSelectedSource = async () => ({
-				id: "window:101:0",
-				name: "A very long document title that overflows the recording source control",
-			});
-		});
-		await page.goto("/?windowType=hud-overlay");
-		const source = page.getByRole("button", { name: "Choose recording source", exact: true });
-		const label = source.locator(".source-selector-marquee");
-		await expect(label).toHaveAttribute("data-overflowing", "true");
-		await source.hover();
-		const reduce = reducedMotion === "reduce";
-		await expect(label.locator(".source-selector-marquee-static")).toHaveCSS(
-			"opacity",
-			reduce ? "1" : "0",
-		);
-		await expect(label.locator(".source-selector-marquee-animated")).toHaveCSS(
-			"opacity",
-			reduce ? "0" : "1",
-		);
-		const track = label.locator(".source-selector-marquee-track");
-		await expect(track).toHaveCSS(
-			"animation-name",
-			reduce ? "none" : "source-selector-marquee",
-		);
-		if (!reduce) await expect(track).toHaveCSS("animation-play-state", "running");
-	});
-}
-
 test("HUD ready state uses a fixed grid with visible Home and minimise controls", async ({
 	page,
 }) => {
@@ -61,7 +26,7 @@ test("HUD ready state uses a fixed grid with visible Home and minimise controls"
 				height: Math.round(element.getBoundingClientRect().height),
 			})),
 		)
-		.toEqual({ width: 20, height: 20 });
+		.toEqual({ width: 18, height: 18 });
 	await page.screenshot({ path: "test-results/hud-idle.png", animations: "disabled" });
 	await page
 		.locator('[data-recording-state="idle"]')
@@ -115,7 +80,7 @@ test("recording HUD uses uniform controls and a readable timer", async ({ page }
 				return [(button as HTMLElement).offsetWidth, (button as HTMLElement).offsetHeight];
 			}),
 		);
-	for (const size of sizes) expect(size).toEqual([36, 36]);
+	for (const size of sizes) expect(size).toEqual([32, 32]);
 	await page.screenshot({ path: "test-results/hud-recording.png" });
 	await page
 		.locator('[data-recording-state="recording"]')
@@ -207,8 +172,14 @@ test("floating webcam preview ignores a legacy saved resize preference", async (
 	const bounds = (await preview.boundingBox())!;
 	expect([bounds.width, bounds.height]).toEqual([230, 230]);
 	await expect(preview.locator("[data-resize-handle]")).toHaveCount(0);
-	await expect(preview.locator("video")).toHaveCSS(
-		"clip-path",
-		/^circle\(50%(?: at 50% 50%)?\)$/,
-	);
+	// The camera keeps its shape's clip at the fixed size.
+	await expect
+		.poll(() =>
+			preview.evaluate((node) =>
+				[...node.querySelectorAll("div")].some(
+					(child) => getComputedStyle(child).clipPath !== "none",
+				),
+			),
+		)
+		.toBe(true);
 });

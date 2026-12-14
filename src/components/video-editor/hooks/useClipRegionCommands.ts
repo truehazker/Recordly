@@ -219,17 +219,6 @@ export function useClipRegionCommands({
 		},
 		[selectedClipId, setClipRegions],
 	);
-	const handleClipShowSourceAudioChange = useCallback(
-		(showSourceAudio: boolean) => {
-			if (!selectedClipId) return;
-			setClipRegions((current) =>
-				current.map((clip) =>
-					clip.id === selectedClipId ? { ...clip, showSourceAudio } : clip,
-				),
-			);
-		},
-		[selectedClipId, setClipRegions],
-	);
 
 	const handleClipDelete = useCallback(
 		(id: string) => {
@@ -282,7 +271,6 @@ export function useClipRegionCommands({
 		handleClipSpanChange,
 		handleClipSpeedChange,
 		handleClipMutedChange,
-		handleClipShowSourceAudioChange,
 		handleClipDelete,
 	};
 }

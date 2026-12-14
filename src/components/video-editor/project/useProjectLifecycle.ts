@@ -216,6 +216,7 @@ export function useProjectLifecycle(input: Input) {
 			timeline.setDefaultSourceAudioTrackSettings(
 				editor.defaultSourceAudioTrackSettings ?? {},
 			);
+			timeline.setSourceAudioTrackVolumes(editor.sourceAudioTrackVolumes ?? {});
 			timeline.setAutoCaptions(editor.autoCaptions);
 			timeline.setAutoCaptionSettings(editor.autoCaptionSettings);
 			current.setAspectRatio(editor.aspectRatio);
@@ -379,6 +380,7 @@ export function useProjectLifecycle(input: Input) {
 		timeline.setCursorTelemetrySourcePath(null);
 		timeline.setSourceAudioTrackSettingsByClip({});
 		timeline.setDefaultSourceAudioTrackSettings({});
+		timeline.setSourceAudioTrackVolumes({});
 		timeline.setHasClipSourceAudio(false);
 		timeline.setAutoCaptions([]);
 		timeline.setAutoCaptionSettings((previous) => ({ ...previous, enabled: false }));

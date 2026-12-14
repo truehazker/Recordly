@@ -18,6 +18,7 @@ export async function discardRecordingFiles(videoPath: string) {
 			".recordly-session.json",
 			".system.m4a",
 			".mic.m4a",
+			".mic.raw.m4a",
 			".system.wav",
 			".mic.wav",
 			".system.wav.json",

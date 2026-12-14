@@ -20,7 +20,6 @@
 	"sourceLoadError": "Die Aufnahmequelle konnte nicht geladen werden. Wähle erneut einen Bildschirm.",
 	"recordingSetup": "Aufnahmeeinstellungen",
 	"chooseSource": "Aufnahmequelle wählen",
-	"pickSource": "Quelle wählen",
 	"sourcesLoadError": "Aufnahmequellen konnten nicht geladen werden. Aktualisiere die Liste.",
 	"selectionUnavailable": "Während der Aufnahme kann keine Quelle ausgewählt werden.",
 	"selectionError": "Diese Quelle konnte nicht ausgewählt werden. Versuche es nach der Aufnahme erneut.",

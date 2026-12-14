@@ -13,6 +13,7 @@ import {
 	X,
 } from "@/components/ui/icons";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
+import { getShortcutLetter } from "@/lib/shortcuts";
 import { RecordingThumbnail } from "./RecordingThumbnail";
 import { recordingThumbnailKey } from "./recordingThumbnailCache";
 import type { useRecordingLibrary } from "./useRecordingLibrary";
@@ -101,7 +102,7 @@ export function RecordingLibraryPanel({
 				}
 				if (
 					(event.metaKey || event.ctrlKey) &&
-					event.key.toLowerCase() === "z" &&
+					getShortcutLetter(event) === "z" &&
 					!event.shiftKey
 				) {
 					event.preventDefault();

@@ -21,7 +21,7 @@ test("split clips share one grip and captions live inside the filmstrip", async 
 	await page.mouse.up();
 	await expect
 		.poll(() => page.getByTestId("playhead-cap").getAttribute("aria-label"))
-		.toBe("Playhead 3.0s");
+		.toBe("Playhead 00:00:03:00");
 	await page.getByRole("button", { name: /^Split Clip \(/ }).click();
 	await expect(clips).toHaveCount(2);
 	const first = clips.nth(0),
@@ -43,7 +43,10 @@ test("split clips share one grip and captions live inside the filmstrip", async 
 	// Seeking anywhere in the decorative split gutter lands on the cut and
 	// draws the playhead at the next clip, never over its shared grip.
 	await page.mouse.click(left.x + left.width + 3, rowBox.y - 8);
-	await expect(page.getByTestId("playhead-cap")).toHaveAttribute("aria-label", "Playhead 3.0s");
+	await expect(page.getByTestId("playhead-cap")).toHaveAttribute(
+		"aria-label",
+		"Playhead 00:00:03:00",
+	);
 	await expect
 		.poll(
 			async () =>

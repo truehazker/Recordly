@@ -1,7 +1,8 @@
 import {
 	DEFAULT_WEBCAM_OVERLAY,
+	WEBCAM_SHAPE_PRESETS,
 	type WebcamOverlaySettings,
-	type WebcamShape,
+	type WebcamShapePreset,
 } from "@/components/video-editor/types";
 import { FrameRenderer as LegacyRenderer } from "@/lib/exporter/frameRenderer";
 import { FrameRenderer as ModernRenderer } from "@/lib/exporter/modernFrameRenderer";
@@ -61,9 +62,16 @@ export async function featherChecks() {
 		const target = document.createElement("canvas");
 		target.width = 640;
 		target.height = 360;
-		for (const shape of ["circle", "rectangle", "squircle"] as WebcamShape[]) {
+		for (const shape of ["circle", "rectangle", "squircle"] as WebcamShapePreset[]) {
 			for (const frame of ["standard", "soft-blur"] as const) {
-				renderer.config.webcam = { ...renderer.config.webcam, shape, previewFrame: frame };
+				// Keep the fixture's square footprint; only the corners follow the preset.
+				const { roundness, cornerSmoothing } = WEBCAM_SHAPE_PRESETS[shape];
+				renderer.config.webcam = {
+					...renderer.config.webcam,
+					roundness,
+					cornerSmoothing,
+					previewFrame: frame,
+				};
 				let canvas: HTMLCanvasElement;
 				if (name === "modern") {
 					modern.webcam.updateWebcamOverlay(0, 0);

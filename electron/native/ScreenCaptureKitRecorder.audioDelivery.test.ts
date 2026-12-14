@@ -21,6 +21,10 @@ it.skipIf(process.platform !== "darwin")(
 				source.indexOf("\tprivate func deliverAudioSampleBuffer("),
 				source.indexOf("\tprivate func handleSampleBuffer("),
 			);
+			const sourceCheck = source.slice(
+				source.indexOf("\tprivate func isCurrentSource("),
+				source.indexOf("\tprivate func recoverStream("),
+			);
 			// Exercise the production queue budget and callback dispatch. Only media
 			// values and the downstream recorder are fakes; no capture permission is used.
 			writeFileSync(
@@ -45,11 +49,14 @@ final class Harness {
     let audioDeliveryBudget = AudioDeliveryBudget()
     var isRecording = true
     var stream: SCStream? = SCStream()
+    var appAudioFilter: AnyObject?
+    var appAudioStream: SCStream?
     var failures = 0
     var delivered = 0
     func interruptCapture(_ error: Error) { failures += 1; isRecording = false }
     func handleSampleBuffer(_ buffer: CMSampleBuffer, of: SCStreamOutputType) { delivered += 1 }
 ${delivery}
+${sourceCheck}
     func send(from stream: SCStream) {
         deliverAudioSampleBuffer(CMSampleBuffer(), of: .audio, from: stream)
     }

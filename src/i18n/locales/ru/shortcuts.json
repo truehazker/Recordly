@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Добавить зум",
+		"cutTool": "Инструмент разреза",
 		"addTrim": "Обрезать",
 		"addSpeed": "Увеличить скорость",
 		"addAnnotation": "Добавить аннотацию",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "Удалить выбранное (alt)",
 		"panTimeline": "Прокрутка таймлайна",
 		"zoomTimeline": "Масштабирование таймлайна",
+		"stepFrame": "Шаг на один кадр",
 		"openExportMenu": "Открыть меню экспорта"
 	}
 }

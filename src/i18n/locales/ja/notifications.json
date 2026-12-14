@@ -80,5 +80,8 @@
 	"recordingRelinkFailed": "録画を再接続できませんでした",
 	"pauseRecordingTrackFailed": "画面の録画は一時停止しましたが、カメラまたはオーディオのトラックを一時停止できませんでした。",
 	"resumeRecordingTrackFailed": "画面の録画は再開しましたが、カメラまたはオーディオのトラックを再開できませんでした。",
-	"captionFilesSaveFailed": "動画は保存されましたが、一部の字幕ファイルを保存できませんでした。"
+	"captionFilesSaveFailed": "動画は保存されましたが、一部の字幕ファイルを保存できませんでした。",
+	"systemAudioAppUnavailable": "{{app}} が起動していないため、コンピューターのすべての音声を録音しています。",
+	"systemAudioAppStoppedAllAudio": "選んだアプリの音声が途中で止まったため、残りはコンピューターのすべての音声を録音しました。",
+	"systemAudioAppStoppedSilent": "選んだアプリの音声が途中で止まったため、残りにはコンピューターの音声がありません。"
 }

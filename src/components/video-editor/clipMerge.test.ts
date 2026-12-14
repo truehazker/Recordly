@@ -46,12 +46,7 @@ describe("clip range selection and merging", () => {
 	});
 
 	it("preserves speed, mute, source bounds and audio settings", () => {
-		for (const patch of [
-			{ speed: 1 },
-			{ muted: true },
-			{ showSourceAudio: true },
-			{ sourceMaxMs: 15000 },
-		]) {
+		for (const patch of [{ speed: 1 }, { muted: true }, { sourceMaxMs: 15000 }]) {
 			expect(
 				planClipMerge([clips[0], { ...clips[1], ...patch }], ["clip-0", "clip-1"]),
 			).toBeNull();

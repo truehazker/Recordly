@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { installDesktopBridge, installDesktopBridgeOverrides } from "./bridge";
 
 test.beforeEach(async ({ page }) => {
@@ -35,29 +35,52 @@ test.beforeEach(async ({ page }) => {
 	await expect(page.locator("[data-floating-webcam-preview]")).toBeVisible();
 });
 
-test("camera stays interactive across consecutive drags and releases clicks outside it", async ({
+// 1440x1000 viewport, 230px camera, 24px from the edges.
+const corners = {
+	topLeft: { x: 24, y: 24 },
+	topRight: { x: 1186, y: 24 },
+	bottomLeft: { x: 24, y: 746 },
+	bottomRight: { x: 1186, y: 746 },
+};
+
+async function expectCameraAt(page: Page, corner: { x: number; y: number }) {
+	const preview = page.locator("[data-floating-webcam-preview]");
+	// Exact values wait for the spring to come to rest.
+	await expect.poll(async () => (await preview.boundingBox())!.x).toBe(corner.x);
+	await expect.poll(async () => (await preview.boundingBox())!.y).toBe(corner.y);
+}
+
+async function dragCamera(page: Page, to: { x: number; y: number }) {
+	const box = (await page.locator("[data-floating-webcam-preview]").boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(to.x, to.y, { steps: 5 });
+	// Rest before letting go, so the drop point alone picks the corner.
+	await page.waitForTimeout(150);
+	await page.mouse.up();
+}
+
+test("camera snaps to the nearest corner on every drag and returns clicks to the desktop", async ({
 	page,
 }) => {
-	const preview = page.locator("[data-floating-webcam-preview]");
-	for (let index = 0; index < 2; index++) {
-		const before = (await preview.boundingBox())!;
-		const x = before.x + before.width / 2;
-		const y = before.y + before.height / 2;
-		await page.mouse.move(x, y);
-		await page.mouse.down();
-		await page.mouse.move(x - 100, y - 60, { steps: 5 });
-		await page.mouse.up();
-		const after = (await preview.boundingBox())!;
-		expect(after.x).toBeCloseTo(before.x - 100);
-		expect(after.y).toBeCloseTo(before.y - 60);
-		await expect(page.locator("html")).toHaveAttribute(
-			"data-webcam-release-passthrough",
-			"false",
-		);
-		await expect(page.locator("html")).toHaveAttribute("data-webcam-passthrough", "false");
-	}
-	await page.mouse.move(10, 10);
+	await expectCameraAt(page, corners.bottomLeft);
+	await dragCamera(page, { x: 1000, y: 300 });
+	await expect(page.locator("html")).toHaveAttribute("data-webcam-release-passthrough", "false");
+	await expectCameraAt(page, corners.topRight);
+	// The camera left the pointer behind, so the desktop takes clicks again.
 	await expect(page.locator("html")).toHaveAttribute("data-webcam-passthrough", "true");
+	await dragCamera(page, { x: 1100, y: 800 });
+	await expectCameraAt(page, corners.bottomRight);
+});
+
+test("a fast flick throws the camera past the nearest corner", async ({ page }) => {
+	const box = (await page.locator("[data-floating-webcam-preview]").boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2);
+	await page.mouse.move(box.x + box.width / 2 + 220, box.y + box.height / 2, { steps: 3 });
+	await page.mouse.up();
+	await expectCameraAt(page, corners.bottomRight);
 });
 
 test("quick release commits the last camera movement before the next animation frame", async ({
@@ -80,26 +103,17 @@ test("quick release commits the last camera movement before the next animation f
 			{ once: true },
 		);
 	});
-	await page.mouse.move(x - 150, y - 90);
+	await page.mouse.move(1300, 900);
 	await page.mouse.up();
 	await page.evaluate(() => window.dispatchEvent(new Event("test-restore-frames")));
-	const after = (await preview.boundingBox())!;
-	expect(after.x).toBeCloseTo(before.x - 150);
-	expect(after.y).toBeCloseTo(before.y - 90);
+	await expectCameraAt(page, corners.bottomRight);
 });
 
-test("dragging past the viewport keeps the camera reachable and restores desktop clicks", async ({
+test("dragging past the viewport snaps the camera into the corner and restores desktop clicks", async ({
 	page,
 }) => {
-	const preview = page.locator("[data-floating-webcam-preview]");
-	const before = (await preview.boundingBox())!;
-	await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(-100, -100, { steps: 5 });
-	await page.mouse.up();
-	const after = (await preview.boundingBox())!;
-	expect(after.x).toBeCloseTo(0);
-	expect(after.y).toBeCloseTo(0);
+	await dragCamera(page, { x: -100, y: -100 });
+	await expectCameraAt(page, corners.topLeft);
 	await expect(page.locator("html")).toHaveAttribute("data-webcam-passthrough", "true");
 });
 
@@ -111,10 +125,11 @@ test("camera has a fixed square size and keeps its drag cursor at the edges", as
 	await page.mouse.move(before.x + 1, before.y + before.height / 2);
 	await expect(page.locator("body")).toHaveCSS("cursor", "grab");
 	await page.mouse.down();
-	await page.mouse.move(before.x - 40, before.y + before.height / 2 - 30, { steps: 4 });
+	await page.mouse.move(before.x + 40, before.y + before.height / 2 - 30, { steps: 4 });
+	await expect(page.locator("body")).toHaveCSS("cursor", "grabbing");
+	await page.waitForTimeout(150);
 	await page.mouse.up();
+	await expectCameraAt(page, corners.bottomLeft);
 	const after = (await preview.boundingBox())!;
 	expect([after.width, after.height]).toEqual([230, 230]);
-	expect(after.x).toBeLessThan(before.x);
-	expect(after.y).toBeLessThan(before.y);
 });

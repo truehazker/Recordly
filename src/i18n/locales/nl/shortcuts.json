@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Zoom toevoegen",
+		"cutTool": "Knipgereedschap",
 		"addTrim": "Trim toevoegen",
 		"addSpeed": "Snelheid toevoegen",
 		"addAnnotation": "Annotatie toevoegen",
@@ -15,6 +16,7 @@
 		"deleteSelectedAlt": "Selectie verwijderen (alt)",
 		"panTimeline": "Tijdlijn verschuiven",
 		"zoomTimeline": "Tijdlijn zoomen",
+		"stepFrame": "Eén frame verder",
 		"openExportMenu": "Exportmenu openen"
 	}
 }

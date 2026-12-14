@@ -1,14 +1,13 @@
 import { Sprite } from "pixi.js";
-import { DEFAULT_WEBCAM_ROUNDNESS, DEFAULT_WEBCAM_SIZE } from "@/components/video-editor/types";
+import { DEFAULT_WEBCAM_OVERLAY, DEFAULT_WEBCAM_SIZE } from "@/components/video-editor/types";
 import { isWebcamVisibleAtSourceTime } from "@/components/video-editor/videoPlayback/webcamSync";
 import { getWebcamEdgeFeatherPixels } from "@/components/video-editor/webcamEdgeFeather";
 import { WebcamMotionBlur } from "@/components/video-editor/webcamMotionBlur";
 import {
-	getCropMatchedWebcamHeightPercent,
+	getWebcamCornerExponent,
 	getWebcamCornerRadiusPx,
 	getWebcamOverlayDimensionsPx,
 	getWebcamOverlayPosition,
-	getWebcamShapeExponent,
 	scaleWebcamOverlayPixels,
 } from "@/components/video-editor/webcamOverlay";
 import { drawSquircleOnGraphics } from "@/lib/geometry/squircle";
@@ -148,7 +147,6 @@ export class FrameWebcam {
 		frameTimeMs = referenceTimeSeconds * 1000,
 	): void {
 		const webcam = this.context.config.webcam;
-		const webcamShape = webcam?.shape ?? "squircle";
 		if (
 			!webcam?.enabled ||
 			!isWebcamVisibleAtSourceTime(webcam, referenceTimeSeconds) ||
@@ -218,24 +216,8 @@ export class FrameWebcam {
 
 		const margin = scaleWebcamOverlayPixels(webcam.margin ?? 24, this.context.config.width);
 		const widthPercent = webcam.width ?? webcam.size ?? DEFAULT_WEBCAM_SIZE;
-		const aspectSourceWidth =
-			liveSourceDimensions.width > 0
-				? liveSourceDimensions.width
-				: renderableWebcamSource.width;
-		const aspectSourceHeight =
-			liveSourceDimensions.height > 0
-				? liveSourceDimensions.height
-				: renderableWebcamSource.height;
-		const heightPercent = getCropMatchedWebcamHeightPercent(
-			widthPercent,
-			webcam.height ?? webcam.size ?? DEFAULT_WEBCAM_SIZE,
-			aspectSourceWidth,
-			aspectSourceHeight,
-			webcam.cropRegion,
-			webcamShape,
-		);
+		const heightPercent = webcam.height ?? webcam.size ?? DEFAULT_WEBCAM_SIZE;
 		const dimensions = getWebcamOverlayDimensionsPx({
-			shape: webcamShape,
 			containerWidth: this.context.config.width,
 			containerHeight: this.context.config.height,
 			widthPercent,
@@ -256,16 +238,18 @@ export class FrameWebcam {
 			legacyCorner: webcam.corner,
 		});
 		const radius = getWebcamCornerRadiusPx(
-			webcam.roundness ?? DEFAULT_WEBCAM_ROUNDNESS,
+			webcam.roundness ?? DEFAULT_WEBCAM_OVERLAY.roundness,
 			dimensions.width,
 			dimensions.height,
-			webcamShape,
+		);
+		const exponent = getWebcamCornerExponent(
+			webcam.cornerSmoothing ?? DEFAULT_WEBCAM_OVERLAY.cornerSmoothing,
 		);
 
 		this.context.scene.webcamRootContainer.visible = true;
 
 		const nextLayout: WebcamLayoutCache = {
-			exponent: getWebcamShapeExponent(webcamShape),
+			exponent,
 			sourceWidth: renderableWebcamSource.width,
 			sourceHeight: renderableWebcamSource.height,
 			width: dimensions.width,
@@ -285,7 +269,7 @@ export class FrameWebcam {
 				this.context.config.width,
 			),
 			layout: { x: position.x, y: position.y, ...dimensions, radius },
-			shape: webcamShape,
+			exponent,
 			timeMs: frameTimeMs,
 			playing: true,
 			amount: this.context.config.zoomMotionBlur ?? 0,

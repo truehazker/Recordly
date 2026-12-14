@@ -1,6 +1,10 @@
 import fs from "node:fs/promises";
 import { app, BrowserWindow, ipcMain } from "electron";
 import {
+	DEFAULT_ECHO_CANCELLATION_MODE,
+	parseEchoCancellationMode,
+} from "../../../src/shared/recordingAudio";
+import {
 	hasAppSetting,
 	readAppSettingsStoreWithStatus,
 	writeAppSetting,
@@ -175,11 +179,23 @@ export function registerSettingsHandlers() {
 						? parsed.microphoneDeviceId
 						: undefined,
 				systemAudioEnabled: parsed.systemAudioEnabled === true,
+				systemAudioAppBundleId:
+					typeof parsed.systemAudioAppBundleId === "string"
+						? parsed.systemAudioAppBundleId
+						: "",
+				systemAudioAppName:
+					typeof parsed.systemAudioAppName === "string" ? parsed.systemAudioAppName : "",
+				echoCancellation: parseEchoCancellationMode(parsed.echoCancellation),
 				webcamEnabled: parsed.webcamEnabled === true,
 				webcamDeviceId:
 					typeof parsed.webcamDeviceId === "string" ? parsed.webcamDeviceId : undefined,
 				// Shown by default; only an explicit "hide" is remembered as hidden.
 				floatingWebcamPreviewVisible: parsed.floatingWebcamPreviewVisible !== false,
+				// The HUD validates the corner it reads back.
+				floatingWebcamPreviewCorner:
+					typeof parsed.floatingWebcamPreviewCorner === "string"
+						? parsed.floatingWebcamPreviewCorner
+						: undefined,
 			};
 		} catch {
 			return {
@@ -187,6 +203,9 @@ export function registerSettingsHandlers() {
 				microphoneEnabled: false,
 				microphoneDeviceId: undefined,
 				systemAudioEnabled: false,
+				systemAudioAppBundleId: "",
+				systemAudioAppName: "",
+				echoCancellation: DEFAULT_ECHO_CANCELLATION_MODE,
 				webcamEnabled: false,
 				webcamDeviceId: undefined,
 				floatingWebcamPreviewVisible: true,

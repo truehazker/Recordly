@@ -20,7 +20,6 @@
 	"sourceLoadError": "Kan de opnamebron niet laden. Kies opnieuw een scherm.",
 	"recordingSetup": "Opname instellen",
 	"chooseSource": "Opnamebron kiezen",
-	"pickSource": "Bron kiezen",
 	"sourcesLoadError": "Kan opnamebronnen niet laden. Vernieuw de lijst.",
 	"selectionUnavailable": "Tijdens de opname kun je geen bron kiezen.",
 	"selectionError": "Kan deze bron niet selecteren. Probeer het na de opname opnieuw.",
