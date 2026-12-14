@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import type { EchoCancellationMode } from "../../../src/shared/recordingAudio";
 import { RECORDINGS_SETTINGS_FILE } from "../constants";
 import { parseJsonWithByteOrderMark } from "../utils";
 
@@ -7,9 +8,14 @@ export interface RecordingPreferencesPatch {
 	microphoneEnabled?: boolean;
 	microphoneDeviceId?: string;
 	systemAudioEnabled?: boolean;
+	/** Records only this app's sound; empty records all system sound. */
+	systemAudioAppBundleId?: string;
+	systemAudioAppName?: string;
+	echoCancellation?: EchoCancellationMode;
 	webcamEnabled?: boolean;
 	webcamDeviceId?: string;
 	floatingWebcamPreviewVisible?: boolean;
+	floatingWebcamPreviewCorner?: string;
 }
 
 type RecordingSettingsPatch = RecordingPreferencesPatch & { recordingsDir?: string };

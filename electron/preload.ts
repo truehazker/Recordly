@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import type { HudInteractiveBounds } from "../src/components/launch/hudMousePassthrough";
 import type { CaptionModelDownloadProgress, CaptionModelId } from "../src/shared/captionModels";
 import type { CloudBillingInput } from "../src/types/cloudBilling";
 import type { HudOverlayRegion } from "./hudOverlayBounds";
@@ -235,13 +236,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.send("hud-overlay-set-webcam-preview-visible", visible);
 	},
 	hudOverlaySetInteractiveBounds: (
-		bounds: Array<{
-			left: number;
-			top: number;
-			right: number;
-			bottom: number;
-			shape?: "ellipse";
-		}> | null,
+		bounds: HudInteractiveBounds[] | null,
 		recordingShape?: HudOverlayRegion[],
 	) => {
 		ipcRenderer.send("hud-overlay-set-interactive-bounds", bounds, recordingShape);
@@ -652,6 +647,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 			capturesMicrophone?: boolean;
 			microphoneDeviceId?: string;
 			microphoneLabel?: string;
+			/** Records only this app's sound; empty or missing records all system sound. */
+			systemAudioAppBundleId?: string;
+			echoCancellation?: "auto" | "on" | "off";
 			startLinuxCapturePaused?: boolean;
 		},
 	) => {
@@ -1359,10 +1357,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		microphoneEnabled?: boolean;
 		microphoneDeviceId?: string;
 		systemAudioEnabled?: boolean;
+		systemAudioAppBundleId?: string;
+		systemAudioAppName?: string;
+		echoCancellation?: "auto" | "on" | "off";
 		webcamEnabled?: boolean;
 		webcamDeviceId?: string;
 		floatingWebcamPreviewVisible?: boolean;
+		floatingWebcamPreviewCorner?: string;
 	}) => invokeWithDiagnostics("set-recording-preferences", prefs),
+	listSystemAudioApps: () => ipcRenderer.invoke("list-system-audio-apps"),
 	getCountdownDelay: () => ipcRenderer.invoke("get-countdown-delay"),
 	setCountdownDelay: (delay: number) => ipcRenderer.invoke("set-countdown-delay", delay),
 	finishRecordingStartup: () => ipcRenderer.invoke("finish-recording-startup"),

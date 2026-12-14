@@ -1,6 +1,9 @@
 import fs from "node:fs/promises";
+import { shouldCancelEcho } from "../../../../src/shared/recordingAudio";
+import { getFfmpegBinaryPath } from "../../ffmpeg/binary";
 import {
 	lastNativeCaptureDiagnostics,
+	nativeCaptureEchoCancellation,
 	nativeCaptureMicrophonePath,
 	nativeCaptureOutputBuffer,
 	nativeCaptureProcess,
@@ -17,6 +20,8 @@ import {
 } from "../../state";
 import { moveFileWithOverwrite } from "../../utils";
 import { getFileSizeIfPresent, recordNativeCaptureDiagnostics } from "../diagnostics";
+import { applyMicrophoneEchoCancellation, createWebRtcEchoCanceller } from "../echoCancellation";
+import { parseAudioOutputRoutes, parseSystemAudioAppStop } from "../helperAudioEvents";
 import { parseNativeCaptureInterruption } from "../interruption";
 import {
 	finalizeStoredVideo,
@@ -25,6 +30,40 @@ import {
 	recoverNativeMacCaptureOutput,
 	waitForNativeCaptureStop,
 } from "../mac";
+import { getFinalMacCompanionAudioPath } from "../macCompanionAudio";
+
+/** Removes the computer audio the mic picked up from the speakers, when this recording asks for it. */
+async function cancelMicrophoneEcho(
+	videoPath: string,
+	systemAudioPath: string | null,
+	microphonePath: string | null,
+) {
+	if (!systemAudioPath || !microphonePath) return;
+	const routes = parseAudioOutputRoutes(nativeCaptureOutputBuffer);
+	if (!shouldCancelEcho(nativeCaptureEchoCancellation, routes)) return;
+	const finalSystemPath = getFinalMacCompanionAudioPath(videoPath, systemAudioPath, "system");
+	const finalMicrophonePath = getFinalMacCompanionAudioPath(videoPath, microphonePath, "mic");
+	if (
+		!(await getFileSizeIfPresent(finalSystemPath)) ||
+		!(await getFileSizeIfPresent(finalMicrophonePath))
+	) {
+		return;
+	}
+	try {
+		const stats = await applyMicrophoneEchoCancellation({
+			ffmpegPath: await getFfmpegBinaryPath(),
+			microphonePath: finalMicrophonePath,
+			systemAudioPath: finalSystemPath,
+			createCanceller: createWebRtcEchoCanceller,
+		});
+		console.log("[stop-native] Echo cancellation finished:", stats);
+	} catch (error) {
+		console.warn(
+			"[stop-native] Echo cancellation failed; the original mic track is kept:",
+			error,
+		);
+	}
+}
 
 export async function stopMacCapture() {
 	if (process.platform !== "darwin") {
@@ -94,6 +133,11 @@ export async function stopMacCapture() {
 					preferredMicrophonePath,
 				);
 				console.log("[stop-native] Audio mux completed successfully");
+				await cancelMicrophoneEcho(
+					finalVideoPath,
+					preferredSystemAudioPath,
+					preferredMicrophonePath,
+				);
 			} catch (error) {
 				console.warn(
 					"[stop-native] Audio mux failed (video still has inline audio):",
@@ -104,7 +148,10 @@ export async function stopMacCapture() {
 			console.log("[stop-native] No separate audio tracks to mux");
 		}
 
-		return await finalizeStoredVideo(finalVideoPath);
+		return {
+			...(await finalizeStoredVideo(finalVideoPath)),
+			systemAudioAppStopped: parseSystemAudioAppStop(nativeCaptureOutputBuffer),
+		};
 	} catch (error) {
 		console.error("Failed to stop native ScreenCaptureKit recording:", error);
 		if (
@@ -178,6 +225,11 @@ export async function stopMacCapture() {
 							fallbackSystemAudioPath,
 							fallbackMicrophonePath,
 						);
+						await cancelMicrophoneEcho(
+							fallbackPath,
+							fallbackSystemAudioPath,
+							fallbackMicrophonePath,
+						);
 					} catch (muxError) {
 						console.warn(
 							"Failed to mux recovered native macOS audio into capture:",
@@ -189,6 +241,7 @@ export async function stopMacCapture() {
 				const interruption = parseNativeCaptureInterruption(nativeCaptureOutputBuffer);
 				return {
 					...recovered,
+					systemAudioAppStopped: parseSystemAudioAppStop(nativeCaptureOutputBuffer),
 					...(interruption
 						? {
 								error: `Recording interrupted: ${interruption}. A partial recording was saved.`,

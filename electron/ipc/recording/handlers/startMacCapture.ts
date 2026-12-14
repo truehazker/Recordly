@@ -2,6 +2,7 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import path from "node:path";
 import { app, desktopCapturer, dialog, shell, systemPreferences } from "electron";
 import { getHudCaptureExcludedProcessIds } from "../../../../src/lib/hudCaptureProtection";
+import { parseEchoCancellationMode } from "../../../../src/shared/recordingAudio";
 import { nativeT } from "../../../nativeI18n";
 import { getHudOverlayCaptureProtectionEnabled } from "../../../windows";
 import { ALLOW_RECORDLY_WINDOW_CAPTURE } from "../../constants";
@@ -16,6 +17,7 @@ import {
 	nativeCaptureProcess,
 	nativeCaptureSystemAudioPath,
 	nativeCaptureTargetPath,
+	setNativeCaptureEchoCancellation,
 	setNativeCaptureMicrophonePath,
 	setNativeCaptureOutputBuffer,
 	setNativeCapturePaused,
@@ -120,6 +122,10 @@ export async function startMacCapture(
 			config.microphoneLabel = options.microphoneLabel;
 		}
 
+		if (capturesSystemAudio && options?.systemAudioAppBundleId) {
+			config.systemAudioBundleId = options.systemAudioAppBundleId;
+		}
+
 		if (systemAudioOutputPath) {
 			config.systemAudioOutputPath = systemAudioOutputPath;
 		}
@@ -158,6 +164,7 @@ export async function startMacCapture(
 		setNativeCaptureTargetPath(outputPath);
 		setNativeCaptureSystemAudioPath(systemAudioOutputPath);
 		setNativeCaptureMicrophonePath(microphoneOutputPath);
+		setNativeCaptureEchoCancellation(parseEchoCancellationMode(options?.echoCancellation));
 		setNativeCaptureStopRequested(false);
 		setNativeCapturePaused(false);
 		captProc = recordingProcessGuard.track(
@@ -205,6 +212,9 @@ export async function startMacCapture(
 		return {
 			success: true,
 			microphoneFallbackRequired: micUnavailableNatively,
+			systemAudioAppUnavailable: nativeCaptureOutputBuffer.includes(
+				"SYSTEM_AUDIO_APP_UNAVAILABLE",
+			),
 		};
 	} catch (error) {
 		console.error("Failed to start native ScreenCaptureKit recording:", error);

@@ -69,6 +69,8 @@ final class Harness {
     var isFinalizing = false
     var captureFailure: Error?
     var stream: SCStream?
+    var appAudioFilter: SCContentFilter?
+    var appAudioStream: SCStream?
     var recoveryTask: Task<Void, Never>?
     var streamFailure: Error?
     var streamHasVideo = false
@@ -76,6 +78,7 @@ final class Harness {
     var created: [SCStream] = []
     var failures = 0
     func interruptCapture(_ error: Error) { failures += 1; captureFailure = error; isRecording = false }
+    func recordAllSystemAudio() async {}
 ${methods}
     func begin(_ modes: [String]) async -> SCStream {
         await onCaptureQueue {

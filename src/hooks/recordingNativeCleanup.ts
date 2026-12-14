@@ -3,6 +3,7 @@ export type NativeCaptureStopResult = {
 	path?: string;
 	error?: string;
 	message?: string;
+	systemAudioAppStopped?: "all-audio" | "silent" | null;
 };
 
 export type DiscardNativeCaptureResult = {

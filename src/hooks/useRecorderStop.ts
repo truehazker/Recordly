@@ -130,6 +130,20 @@ export function useRecorderStop(
 					`[PERF:RENDERER] IPC: stopNativeScreenRecording: COMPLETED in ${(performance.now() - ipcStopStart).toFixed(2)}ms`,
 				);
 				if (result.success && result.error) toast.error(result.error);
+				if (result.systemAudioAppStopped) {
+					toast.warning(
+						result.systemAudioAppStopped === "all-audio"
+							? translate(
+									"notifications.systemAudioAppStoppedAllAudio",
+									"The chosen app's sound stopped partway through, so the rest of the recording has all computer audio.",
+								)
+							: translate(
+									"notifications.systemAudioAppStoppedSilent",
+									"The chosen app's sound stopped partway through, so the rest of the recording has no computer audio.",
+								),
+						{ id: "recording-system-audio-app-stopped", duration: 10000 },
+					);
+				}
 				if (result.success) {
 					nativeScreenRecording.current = false;
 					nativeWindowsRecording.current = false;

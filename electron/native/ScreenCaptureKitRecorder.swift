@@ -3,6 +3,7 @@ import ScreenCaptureKit
 import AVFoundation
 import CoreGraphics
 import CoreImage
+import CoreAudio
 
 struct CaptureConfig: Codable {
 	let fps: Int?
@@ -25,6 +26,105 @@ struct CaptureConfig: Codable {
 	let microphoneLabel: String?
 	let microphoneOutputPath: String?
 	let excludedProcessIds: [Int32]?
+	/// Records only this app's sound instead of all system sound.
+	let systemAudioBundleId: String?
+}
+
+/// Reports whether sound plays through speakers or headphones, so the app can decide
+/// whether the microphone picked up system sound as echo.
+final class AudioOutputRouteMonitor {
+	private static let headphonesDataSource: UInt32 = 0x6864_706E // 'hdpn'
+	private let queue = DispatchQueue(label: "recordly.output-route")
+	private let onChange: (String) -> Void
+	private var deviceID = AudioObjectID(kAudioObjectUnknown)
+	private var lastRoute: String?
+	private var listener: AudioObjectPropertyListenerBlock?
+	private var defaultDeviceAddress = AudioObjectPropertyAddress(
+		mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+		mScope: kAudioObjectPropertyScopeGlobal,
+		mElement: kAudioObjectPropertyElementMain
+	)
+	private var dataSourceAddress = AudioObjectPropertyAddress(
+		mSelector: kAudioDevicePropertyDataSource,
+		mScope: kAudioObjectPropertyScopeOutput,
+		mElement: kAudioObjectPropertyElementMain
+	)
+
+	init(onChange: @escaping (String) -> Void) {
+		self.onChange = onChange
+		let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.refresh() }
+		self.listener = listener
+		AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress, queue, listener)
+		queue.sync { refresh() }
+	}
+
+	func stop() {
+		queue.sync {
+			guard let listener else { return }
+			AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &defaultDeviceAddress, queue, listener)
+			if deviceID != kAudioObjectUnknown {
+				AudioObjectRemovePropertyListenerBlock(deviceID, &dataSourceAddress, queue, listener)
+			}
+			self.listener = nil
+		}
+	}
+
+	private func refresh() {
+		guard let listener else { return }
+		let device = Self.read(AudioObjectID(kAudioObjectSystemObject), defaultDeviceAddress, as: AudioObjectID.self) ?? AudioObjectID(kAudioObjectUnknown)
+		if device != deviceID {
+			if deviceID != kAudioObjectUnknown {
+				AudioObjectRemovePropertyListenerBlock(deviceID, &dataSourceAddress, queue, listener)
+			}
+			deviceID = device
+			// Plugging headphones into the jack changes the built-in device's data source, not the device.
+			if device != kAudioObjectUnknown {
+				AudioObjectAddPropertyListenerBlock(device, &dataSourceAddress, queue, listener)
+			}
+		}
+		let route = Self.route(for: device, dataSourceAddress: dataSourceAddress)
+		if route != lastRoute {
+			lastRoute = route
+			onChange(route)
+		}
+	}
+
+	private static func route(for device: AudioObjectID, dataSourceAddress: AudioObjectPropertyAddress) -> String {
+		let transportAddress = AudioObjectPropertyAddress(
+			mSelector: kAudioDevicePropertyTransportType,
+			mScope: kAudioObjectPropertyScopeGlobal,
+			mElement: kAudioObjectPropertyElementMain
+		)
+		switch read(device, transportAddress, as: UInt32.self) {
+		case kAudioDeviceTransportTypeBuiltIn:
+			return read(device, dataSourceAddress, as: UInt32.self) == headphonesDataSource ? "headphones" : "speakers"
+		case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE:
+			// AirPods and headsets have a microphone; a Bluetooth speaker usually does not.
+			return hasInput(device) ? "headphones" : "speakers"
+		default:
+			// Unknown routes may be speakers, and cancelling echo that is not there costs little.
+			return "speakers"
+		}
+	}
+
+	private static func hasInput(_ device: AudioObjectID) -> Bool {
+		var address = AudioObjectPropertyAddress(
+			mSelector: kAudioDevicePropertyStreams,
+			mScope: kAudioObjectPropertyScopeInput,
+			mElement: kAudioObjectPropertyElementMain
+		)
+		var size: UInt32 = 0
+		return AudioObjectGetPropertyDataSize(device, &address, 0, nil, &size) == noErr && size > 0
+	}
+
+	private static func read<T>(_ object: AudioObjectID, _ address: AudioObjectPropertyAddress, as _: T.Type) -> T? {
+		guard object != kAudioObjectUnknown else { return nil }
+		var address = address
+		var size = UInt32(MemoryLayout<T>.size)
+		let value = UnsafeMutablePointer<T>.allocate(capacity: 1)
+		defer { value.deallocate() }
+		return AudioObjectGetPropertyData(object, &address, 0, nil, &size, value) == noErr ? value.pointee : nil
+	}
 }
 
 let targetCaptureFPS = 60
@@ -338,6 +438,11 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	private var microphoneOnlyWriter: AVAssetWriter?
 	private var microphoneOnlyInput: AVAssetWriterInput?
 	private var stream: SCStream?
+	/// Carries the picked app's sound; the main stream then carries no system audio.
+	private var appAudioStream: SCStream?
+	private var appAudioFilter: SCContentFilter?
+	private var outputRouteMonitor: AudioOutputRouteMonitor?
+	private let appAudioScreenQueue = DispatchQueue(label: "recordly.app-audio-screen", qos: .utility)
 	private var captureFilter: SCContentFilter?
 	private var captureConfiguration: SCStreamConfiguration?
 	private var captureFPS = targetCaptureFPS
@@ -411,6 +516,20 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				capturesMicrophone = false
 			}
 		}
+		appAudioFilter = nil
+		if capturesSystemAudio,
+		   let bundleId = config.systemAudioBundleId?.trimmingCharacters(in: .whitespacesAndNewlines),
+		   !bundleId.isEmpty {
+			// Apps playing in the background have no on-screen window.
+			let allContent = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+			if let app = allContent.applications.first(where: { $0.bundleIdentifier == bundleId }),
+			   let display = allContent.displays.first {
+				appAudioFilter = SCContentFilter(display: display, including: [app], exceptingWindows: [])
+			} else {
+				// Not running: record all system sound rather than silence, and tell the app.
+				logCaptureEvent("SYSTEM_AUDIO_APP_UNAVAILABLE", bundleId)
+			}
+		}
 		writesSystemAudioToSeparateTrack = capturesSystemAudio
 		writesMicrophoneToSeparateTrack = capturesSystemAudio && capturesMicrophone
 		let configuredFPS = config.fps ?? targetCaptureFPS
@@ -422,7 +541,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		streamConfig.colorSpaceName = CGColorSpace.sRGB
 		streamConfig.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2
 		streamConfig.showsCursor = false
-		streamConfig.capturesAudio = capturesSystemAudio || capturesMicrophone
+		streamConfig.capturesAudio = (capturesSystemAudio && appAudioFilter == nil) || capturesMicrophone
 		streamConfig.sampleRate = 48000
 		streamConfig.channelCount = 2
 		streamConfig.excludesCurrentProcessAudio = true
@@ -673,6 +792,16 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		let stream = try makeCaptureStream()
 		self.stream = stream
 		try await stream.startCapture()
+		if let appAudioFilter {
+			let audioStream = try makeAppAudioStream(filter: appAudioFilter)
+			appAudioStream = audioStream
+			try await audioStream.startCapture()
+		}
+		if capturesMicrophone {
+			outputRouteMonitor = AudioOutputRouteMonitor { [weak self] route in
+				self?.logCaptureEvent("AUDIO_OUTPUT_ROUTE", route)
+			}
+		}
 
 		guard assetWriter.startWriting() else {
 			throw NSError(domain: "RecordlyCapture", code: 8, userInfo: [NSLocalizedDescriptionKey: assetWriter.error?.localizedDescription ?? "Unable to start video writing"])
@@ -769,7 +898,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 		queue.async {
 			defer { self.audioDeliveryBudget.release(bytes: bytes, duration: duration) }
-			guard self.isRecording, sourceStream === self.stream else { return }
+			guard self.isRecording, self.isCurrentSource(sourceStream, of: outputType) else { return }
 			self.handleSampleBuffer(sampleBuffer, of: outputType)
 		}
 	}
@@ -923,6 +1052,15 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 	func stream(_ stream: SCStream, didStopWithError error: Error) {
 		queue.async {
+			if stream === self.appAudioStream {
+				self.logCaptureEvent("SYSTEM_AUDIO_APP_STREAM_STOPPED", error.localizedDescription)
+				guard self.isRecording, !self.isFinalizing, self.captureFailure == nil else { return }
+				// Keep the system track going with all computer audio instead of silence.
+				self.appAudioStream = nil
+				self.appAudioFilter = nil
+				Task { await self.recordAllSystemAudio() }
+				return
+			}
 			guard self.isRecording, !self.isFinalizing, self.captureFailure == nil,
 				stream === self.stream else { return }
 			let nativeError = error as NSError
@@ -963,7 +1101,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 		let replacement = SCStream(filter: captureFilter, configuration: captureConfiguration, delegate: self)
 		try replacement.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-		if capturesSystemAudio {
+		if capturesSystemAudio && appAudioFilter == nil {
 			try replacement.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioDeliveryQueue)
 		}
 		if capturesMicrophone {
@@ -973,6 +1111,13 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			try replacement.addStreamOutput(self, type: microphoneType, sampleHandlerQueue: audioDeliveryQueue)
 		}
 		return replacement
+	}
+
+	private func isCurrentSource(_ source: SCStream?, of outputType: SCStreamOutputType) -> Bool {
+		if outputType == .audio, appAudioFilter != nil {
+			return source != nil && source === appAudioStream
+		}
+		return source === stream
 	}
 
 	private func recoverStream() async {
@@ -1034,7 +1179,6 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 	}
 
-
 	private func interruptCapture(_ error: Error) {
 		guard isRecording, captureFailure == nil else { return }
 		captureFailure = error
@@ -1052,6 +1196,41 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	/// Starts one finalization operation after all previously delivered samples on
 	/// the recorder queue have drained. Manual stop and automatic window-close
 	/// detection join the same operation instead of racing the asset writers.
+	/// Moves system audio onto the screen stream after the chosen app's stream stops.
+	private func recordAllSystemAudio() async {
+		let current = await onCaptureQueue { () -> (SCStream?, SCStreamConfiguration?) in
+			// A stream recovery started from here on rebuilds with audio too.
+			self.captureConfiguration?.capturesAudio = true
+			return (self.stream, self.captureConfiguration)
+		}
+		guard let stream = current.0, let configuration = current.1 else { return }
+		do {
+			try await stream.updateConfiguration(configuration)
+			try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioDeliveryQueue)
+			logCaptureEvent("SYSTEM_AUDIO_APP_FALLBACK", "all")
+		} catch {
+			logCaptureEvent("SYSTEM_AUDIO_APP_FALLBACK_FAILED", error.localizedDescription)
+		}
+	}
+
+	private func makeAppAudioStream(filter: SCContentFilter) throws -> SCStream {
+		let configuration = SCStreamConfiguration()
+		configuration.capturesAudio = true
+		configuration.sampleRate = 48000
+		configuration.channelCount = 2
+		configuration.excludesCurrentProcessAudio = true
+		// Its frames are discarded; keep them tiny and rare.
+		configuration.width = 2
+		configuration.height = 2
+		configuration.minimumFrameInterval = CMTime(value: 1, timescale: 1)
+		configuration.queueDepth = 3
+		let audioStream = SCStream(filter: filter, configuration: configuration, delegate: self)
+		try audioStream.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioDeliveryQueue)
+		// Without a screen output ScreenCaptureKit logs every dropped frame.
+		try audioStream.addStreamOutput(self, type: .screen, sampleHandlerQueue: appAudioScreenQueue)
+		return audioStream
+	}
+
 	private func finalizeCapture(interactive: Bool) async -> CaptureFinalizationResult {
 		await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
 			audioDeliveryQueue.async { continuation.resume() }
@@ -1127,6 +1306,12 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			}
 		}
 		stream = nil
+		if let audioStream = appAudioStream {
+			try? await audioStream.stopCapture()
+		}
+		appAudioStream = nil
+		outputRouteMonitor?.stop()
+		outputRouteMonitor = nil
 		let videoEndTime = lastVideoPresentationTime + (lastSampleBuffer.map { frameDuration(for: $0) } ?? .zero)
 		let endTime = stopTimelineTime.map { max($0, videoEndTime) } ?? resolvedCaptureEndTime(videoEndTime: videoEndTime)
 

@@ -1,4 +1,5 @@
 import type { CursorVisualType } from "../../src/shared/cursorVisualTypes";
+import type { EchoCancellationMode } from "../../src/shared/recordingAudio";
 
 export type { CursorVisualType };
 
@@ -47,6 +48,9 @@ export type NativeMacRecordingOptions = {
 	capturesMicrophone?: boolean;
 	microphoneDeviceId?: string;
 	microphoneLabel?: string;
+	/** Records only this app's sound; empty or missing records all system sound. */
+	systemAudioAppBundleId?: string;
+	echoCancellation?: EchoCancellationMode;
 	startLinuxCapturePaused?: boolean;
 };
 

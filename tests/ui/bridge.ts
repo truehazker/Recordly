@@ -332,6 +332,7 @@ export async function installDesktopBridge(
 						systemAudioEnabled: true,
 					}),
 					setRecordingPreferences: success,
+					listSystemAudioApps: async () => [],
 					onStopRecordingFromTray: subscribe,
 					onRecordingStateChanged: subscribe,
 					onRecordingInterrupted: subscribe,
