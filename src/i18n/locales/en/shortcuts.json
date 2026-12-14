@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "Delete Selected (alt)",
 		"panTimeline": "Pan Timeline",
 		"zoomTimeline": "Zoom Timeline",
-		"stepFrame": "Step One Frame"
+		"stepFrame": "Step One Frame",
+		"openExportMenu": "Open Export Menu"
 	}
 }

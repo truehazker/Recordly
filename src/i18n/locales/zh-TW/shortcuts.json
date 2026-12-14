@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "刪除所選物件（Alt）",
 		"panTimeline": "平移時間軸",
 		"zoomTimeline": "縮放時間軸",
-		"stepFrame": "逐格移動"
+		"stepFrame": "逐格移動",
+		"openExportMenu": "開啟匯出選單"
 	}
 }

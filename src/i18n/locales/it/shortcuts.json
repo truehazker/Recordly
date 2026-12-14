@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "Elimina selezionato (alt)",
 		"panTimeline": "Sposta timeline",
 		"zoomTimeline": "Zoom timeline",
-		"stepFrame": "Avanza di un fotogramma"
+		"stepFrame": "Avanza di un fotogramma",
+		"openExportMenu": "Apri il menu di esportazione"
 	}
 }

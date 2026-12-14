@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "Selectie verwijderen (alt)",
 		"panTimeline": "Tijdlijn verschuiven",
 		"zoomTimeline": "Tijdlijn zoomen",
-		"stepFrame": "Eén frame verder"
+		"stepFrame": "Eén frame verder",
+		"openExportMenu": "Exportmenu openen"
 	}
 }

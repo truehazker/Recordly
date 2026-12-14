@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "Excluir selecionado (alt)",
 		"panTimeline": "Mover linha do tempo",
 		"zoomTimeline": "Zoom da linha do tempo",
-		"stepFrame": "Avançar um quadro"
+		"stepFrame": "Avançar um quadro",
+		"openExportMenu": "Abrir menu de exportação"
 	}
 }

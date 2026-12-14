@@ -2,6 +2,7 @@ import type {
 	SourceAudioTrackSettings,
 	SourceAudioTrackVolumes,
 } from "@/components/video-editor/audio/audioTypes";
+import type { CursorPerButtonClickEffects } from "@/components/video-editor/types";
 import { type AspectRatio } from "@/utils/aspectRatioUtils";
 import type { PersistedEditorHistory } from "./editorHistoryPersistence";
 import {
@@ -44,6 +45,7 @@ export interface ProjectEditorState {
 	cursorStyle: CursorStyle;
 	cursorClickEffect: CursorClickEffectStyle;
 	cursorClickEffectColor: string;
+	cursorPerButtonClickEffects: CursorPerButtonClickEffects;
 	cursorClickEffectScale: number;
 	cursorClickEffectOpacity: number;
 	cursorClickEffectDurationMs: number;
@@ -61,6 +63,7 @@ export interface ProjectEditorState {
 	cursorClickBounce: number;
 	cursorClickBounceDuration: number;
 	cursorSway: number;
+	cursorZoomScaling: number;
 	borderRadius: number;
 	padding: Padding;
 	cropRegion: CropRegion;

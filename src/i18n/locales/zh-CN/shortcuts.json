@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "删除选中（替代）",
 		"panTimeline": "平移时间线",
 		"zoomTimeline": "缩放时间线",
-		"stepFrame": "逐帧移动"
+		"stepFrame": "逐帧移动",
+		"openExportMenu": "打开导出菜单"
 	}
 }

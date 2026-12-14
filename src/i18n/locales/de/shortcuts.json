@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "Ausgewählte löschen (Alt)",
 		"panTimeline": "Zeitleiste verschieben",
 		"zoomTimeline": "Zeitleiste zoomen",
-		"stepFrame": "Ein Bild weiter"
+		"stepFrame": "Ein Bild weiter",
+		"openExportMenu": "Exportmenü öffnen"
 	}
 }

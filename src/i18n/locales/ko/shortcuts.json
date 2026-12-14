@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "선택 항목 삭제 (보조)",
 		"panTimeline": "타임라인 이동",
 		"zoomTimeline": "타임라인 확대/축소",
-		"stepFrame": "한 프레임 이동"
+		"stepFrame": "한 프레임 이동",
+		"openExportMenu": "내보내기 메뉴 열기"
 	}
 }

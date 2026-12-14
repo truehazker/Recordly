@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "Удалить выбранное (alt)",
 		"panTimeline": "Прокрутка таймлайна",
 		"zoomTimeline": "Масштабирование таймлайна",
-		"stepFrame": "Шаг на один кадр"
+		"stepFrame": "Шаг на один кадр",
+		"openExportMenu": "Открыть меню экспорта"
 	}
 }

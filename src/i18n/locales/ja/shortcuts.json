@@ -16,6 +16,7 @@
 		"deleteSelectedAlt": "選択項目を削除（代替）",
 		"panTimeline": "タイムラインを移動",
 		"zoomTimeline": "タイムラインを拡大・縮小",
-		"stepFrame": "1 フレーム移動"
+		"stepFrame": "1 フレーム移動",
+		"openExportMenu": "エクスポートメニューを開く"
 	}
 }

@@ -8,6 +8,7 @@ import type {
 	CaptionCue,
 	CropRegion,
 	CursorClickEffectStyle,
+	CursorPerButtonClickEffects,
 	CursorStyle,
 	EditorEffectSection,
 	FigureData,
@@ -110,7 +111,9 @@ export interface SettingsPanelProps {
 	cursorClickEffect?: CursorClickEffectStyle;
 	onCursorClickEffectChange?: (effect: CursorClickEffectStyle) => void;
 	cursorClickEffectColor?: string;
+	cursorPerButtonClickEffects?: CursorPerButtonClickEffects;
 	onCursorClickEffectColorChange?: (color: string) => void;
+	onCursorPerButtonClickEffectsChange?: (effects: CursorPerButtonClickEffects) => void;
 	cursorClickEffectScale?: number;
 	onCursorClickEffectScaleChange?: (scale: number) => void;
 	cursorClickEffectOpacity?: number;
@@ -125,6 +128,8 @@ export interface SettingsPanelProps {
 	cursorIdleHide?: CursorIdleHideSettings;
 	onCursorIdleHideChange?: (settings: CursorIdleHideSettings) => void;
 	onCursorSwayChange?: (amount: number) => void;
+	cursorZoomScaling?: number;
+	onCursorZoomScalingChange?: (amount: number) => void;
 	borderRadius?: number;
 	defaultBorderRadius?: number;
 	onBorderRadiusChange?: (radius: number) => void;

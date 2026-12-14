@@ -175,6 +175,7 @@ export function useProjectLifecycle(input: Input) {
 			appearance.setCameraSpringMassMultiplier(editor.cameraSpringMassMultiplier);
 			appearance.setCursorClickEffect(editor.cursorClickEffect);
 			appearance.setCursorClickEffectColor(editor.cursorClickEffectColor);
+			appearance.setCursorPerButtonClickEffects(editor.cursorPerButtonClickEffects);
 			appearance.setCursorClickEffectScale(editor.cursorClickEffectScale);
 			appearance.setCursorClickEffectOpacity(editor.cursorClickEffectOpacity);
 			appearance.setCursorClickEffectDurationMs(editor.cursorClickEffectDurationMs);
@@ -184,6 +185,7 @@ export function useProjectLifecycle(input: Input) {
 			appearance.setCursorClickBounce(editor.cursorClickBounce);
 			appearance.setCursorClickBounceDuration(editor.cursorClickBounceDuration);
 			appearance.setCursorSway(editor.cursorSway);
+			appearance.setCursorZoomScaling(editor.cursorZoomScaling);
 			appearance.setCursorIdleHide(editor.cursorIdleHide);
 			appearance.setBorderRadius(editor.borderRadius);
 			appearance.setPadding(editor.padding);
