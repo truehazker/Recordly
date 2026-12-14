@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Aggiungi zoom",
+		"cutTool": "Strumento di taglio",
 		"addTrim": "Aggiungi taglio",
 		"addSpeed": "Aggiungi velocità",
 		"addAnnotation": "Aggiungi annotazione",
@@ -14,6 +15,7 @@
 		"cycleBackward": "Scorri annotazioni indietro",
 		"deleteSelectedAlt": "Elimina selezionato (alt)",
 		"panTimeline": "Sposta timeline",
-		"zoomTimeline": "Zoom timeline"
+		"zoomTimeline": "Zoom timeline",
+		"stepFrame": "Avanza di un fotogramma"
 	}
 }

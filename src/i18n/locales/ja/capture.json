@@ -20,7 +20,6 @@
 	"sourceLoadError": "録画対象を読み込めませんでした。画面を選び直してください。",
 	"recordingSetup": "録画の設定",
 	"chooseSource": "録画対象を選択",
-	"pickSource": "録画対象を選択",
 	"sourcesLoadError": "録画対象の一覧を読み込めませんでした。一覧を更新してみてください。",
 	"selectionUnavailable": "録画中は録画対象を選択できません。",
 	"selectionError": "その録画対象を選択できませんでした。録画を停止してから、もう一度お試しください。",

@@ -4,6 +4,7 @@
 		"audioSettings": "Ses ayarları",
 		"camera": "Kamera",
 		"cameraSettings": "Kamera ayarları",
+		"cameraRoundness": "Yuvarlaklık",
 		"systemAudio": "Bilgisayar sesi",
 		"systemAudioDescription": "Uygulamalar, videolar ve sistem sesleri",
 		"off": "Kapalı",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} güncel.",
 			"availableTitle": "Recordly {{version}} hazır.",
 			"availableGenericTitle": "Bir güncelleme mevcut."
-		}
+		},
+		"allSystemSound": "Tüm bilgisayar sesi",
+		"systemSoundSource": "Sesi şuradan kaydet",
+		"systemSoundSourceShort": "Kaynak",
+		"loadingApps": "Uygulamalar yükleniyor…",
+		"appNotRunning": "Açık değil",
+		"back": "Geri",
+		"echoCancellation": "Yankı engelleme",
+		"echoCancellationAuto": "Otomatik",
+		"echoCancellationHint": "Mikrofonun hoparlörlerden aldığı bilgisayar sesini çıkarır. Otomatik modda kulaklıkla atlanır."
 	},
 	"sourceSelector": {
 		"loadingSources": "Kaynaklar yükleniyor...",

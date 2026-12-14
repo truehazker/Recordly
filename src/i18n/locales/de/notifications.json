@@ -80,5 +80,8 @@
 	"recordingRelinkFailed": "Die Aufnahme konnte nicht erneut verknüpft werden",
 	"pauseRecordingTrackFailed": "Die Bildschirmaufnahme wurde pausiert, aber eine Kamera- oder Audiospur konnte nicht pausiert werden.",
 	"resumeRecordingTrackFailed": "Die Bildschirmaufnahme wurde fortgesetzt, aber eine Kamera- oder Audiospur konnte nicht fortgesetzt werden.",
-	"captionFilesSaveFailed": "Das Video wurde gespeichert, aber einige Untertiteldateien konnten nicht gespeichert werden."
+	"captionFilesSaveFailed": "Das Video wurde gespeichert, aber einige Untertiteldateien konnten nicht gespeichert werden.",
+	"systemAudioAppUnavailable": "{{app}} ist nicht geöffnet, daher wird das gesamte Computeraudio aufgenommen.",
+	"systemAudioAppStoppedAllAudio": "Der Ton der gewählten App ist mittendrin verstummt. Der Rest der Aufnahme enthält das gesamte Computeraudio.",
+	"systemAudioAppStoppedSilent": "Der Ton der gewählten App ist mittendrin verstummt. Der Rest der Aufnahme enthält kein Computeraudio."
 }

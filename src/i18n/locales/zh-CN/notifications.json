@@ -80,5 +80,8 @@
 	"recordingRelinkFailed": "无法重新关联录制文件",
 	"pauseRecordingTrackFailed": "屏幕录制已暂停，但无法暂停某个摄像头或音轨。",
 	"resumeRecordingTrackFailed": "屏幕录制已继续，但无法继续某个摄像头或音轨。",
-	"captionFilesSaveFailed": "视频已保存，但部分字幕文件未能保存。"
+	"captionFilesSaveFailed": "视频已保存，但部分字幕文件未能保存。",
+	"systemAudioAppUnavailable": "{{app}} 未运行，因此正在录制全部电脑音频。",
+	"systemAudioAppStoppedAllAudio": "所选应用的声音中途停止，因此其余部分录制了全部电脑音频。",
+	"systemAudioAppStoppedSilent": "所选应用的声音中途停止，因此其余部分没有电脑音频。"
 }

@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Thêm thu phóng",
+		"cutTool": "Công cụ cắt",
 		"addTrim": "Thêm đoạn cắt",
 		"addSpeed": "Thêm tốc độ",
 		"addAnnotation": "Thêm chú thích",
@@ -14,6 +15,7 @@
 		"cycleBackward": "Chuyển chú thích trước đó",
 		"deleteSelectedAlt": "Xóa mục đã chọn (phím phụ)",
 		"panTimeline": "Di chuyển dòng thời gian",
-		"zoomTimeline": "Thu phóng dòng thời gian"
+		"zoomTimeline": "Thu phóng dòng thời gian",
+		"stepFrame": "Bước một khung hình"
 	}
 }

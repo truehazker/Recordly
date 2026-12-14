@@ -17,6 +17,7 @@
 		"micToggleDisabledTip": "Le microphone ne peut pas être basculé pendant l'enregistrement",
 		"disableWebcam": "Désactiver l’incrustation webcam",
 		"cameraSettings": "Réglages de la caméra",
+		"cameraRoundness": "Arrondi",
 		"enableWebcam": "Activer l’incrustation webcam",
 		"countdownDelay": "Délai du compte à rebours",
 		"noDelay": "Aucun délai",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} est à jour.",
 			"availableTitle": "Recordly {{version}} est disponible.",
 			"availableGenericTitle": "Une mise à jour est disponible."
-		}
+		},
+		"allSystemSound": "Tout l’audio de l’ordinateur",
+		"systemSoundSource": "Enregistrer le son de",
+		"systemSoundSourceShort": "Source",
+		"loadingApps": "Chargement des apps…",
+		"appNotRunning": "Non ouverte",
+		"back": "Retour",
+		"echoCancellation": "Annulation d’écho",
+		"echoCancellationAuto": "Auto",
+		"echoCancellationHint": "Retire l’audio de l’ordinateur que le micro capte depuis les haut-parleurs. En auto, ignoré avec un casque."
 	},
 	"sourceSelector": {
 		"loadingSources": "Chargement des sources...",

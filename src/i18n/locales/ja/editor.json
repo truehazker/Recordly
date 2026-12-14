@@ -202,7 +202,8 @@
 		"panTimeline": "タイムラインを移動",
 		"zoomTimeline": "タイムラインを拡大・縮小",
 		"cycleAnnotations": "注釈の選択を切り替え",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "1 フレーム移動"
 	},
 	"actions": {
 		"saveAgain": "もう一度保存",

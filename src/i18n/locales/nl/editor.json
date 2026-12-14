@@ -202,7 +202,8 @@
 		"panTimeline": "Tijdlijn verschuiven",
 		"zoomTimeline": "Tijdlijn zoomen",
 		"cycleAnnotations": "Annotaties doorlopen",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "Eén frame verder"
 	},
 	"actions": {
 		"saveAgain": "Opnieuw opslaan",

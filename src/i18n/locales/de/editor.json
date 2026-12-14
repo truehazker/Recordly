@@ -202,7 +202,8 @@
 		"panTimeline": "Zeitleiste verschieben",
 		"zoomTimeline": "Zeitleiste zoomen",
 		"cycleAnnotations": "Anmerkungen durchlaufen",
-		"tab": "Registerkarte"
+		"tab": "Registerkarte",
+		"stepFrame": "Ein Bild weiter"
 	},
 	"actions": {
 		"saveAgain": "Erneut speichern",

@@ -20,7 +20,6 @@
 	"sourceLoadError": "Impossible de charger la source. Sélectionnez à nouveau un écran.",
 	"recordingSetup": "Configuration de l’enregistrement",
 	"chooseSource": "Choisir la source d’enregistrement",
-	"pickSource": "Choisir une source",
 	"sourcesLoadError": "Impossible de charger les sources. Actualisez la liste.",
 	"selectionUnavailable": "La sélection de source est indisponible pendant l’enregistrement.",
 	"selectionError": "Impossible de sélectionner cette source. Réessayez après l’enregistrement.",

@@ -20,7 +20,6 @@
 	"sourceLoadError": "無法載入錄製來源。請重新選擇螢幕。",
 	"recordingSetup": "錄製設定",
 	"chooseSource": "選擇錄製來源",
-	"pickSource": "選擇來源",
 	"sourcesLoadError": "無法載入錄製來源。請重新整理清單。",
 	"selectionUnavailable": "錄製期間無法選擇來源。",
 	"selectionError": "無法選擇該來源。請在錄製結束後重試。",

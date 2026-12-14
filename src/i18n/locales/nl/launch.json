@@ -17,6 +17,7 @@
 		"micToggleDisabledTip": "Microfoon kan niet worden gewijzigd tijdens de opname",
 		"disableWebcam": "Webcam-overlay uitschakelen",
 		"cameraSettings": "Camera-instellingen",
+		"cameraRoundness": "Afronding",
 		"enableWebcam": "Webcam-overlay inschakelen",
 		"countdownDelay": "Aftelvertraging",
 		"noDelay": "Geen vertraging",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} is up-to-date.",
 			"availableTitle": "Recordly {{version}} is beschikbaar.",
 			"availableGenericTitle": "Er is een update beschikbaar."
-		}
+		},
+		"allSystemSound": "Alle computeraudio",
+		"systemSoundSource": "Geluid opnemen van",
+		"systemSoundSourceShort": "Bron",
+		"loadingApps": "Apps laden…",
+		"appNotRunning": "Niet geopend",
+		"back": "Terug",
+		"echoCancellation": "Echo-onderdrukking",
+		"echoCancellationAuto": "Automatisch",
+		"echoCancellationHint": "Haalt computeraudio die de microfoon via je speakers oppikt weg. Automatisch slaat dit over met een koptelefoon."
 	},
 	"sourceSelector": {
 		"loadingSources": "Bronnen laden...",

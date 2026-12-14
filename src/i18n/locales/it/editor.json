@@ -202,7 +202,8 @@
 		"panTimeline": "Sposta timeline",
 		"zoomTimeline": "Zoom timeline",
 		"cycleAnnotations": "Scorri annotazioni",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "Avanza di un fotogramma"
 	},
 	"actions": {
 		"saveAgain": "Salva di nuovo",

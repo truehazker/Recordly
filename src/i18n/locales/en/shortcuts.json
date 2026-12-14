@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Add Zoom",
+		"cutTool": "Cut Tool",
 		"addTrim": "Add Trim",
 		"addSpeed": "Add Speed",
 		"addAnnotation": "Add Annotation",
@@ -14,6 +15,7 @@
 		"cycleBackward": "Cycle Annotations Backward",
 		"deleteSelectedAlt": "Delete Selected (alt)",
 		"panTimeline": "Pan Timeline",
-		"zoomTimeline": "Zoom Timeline"
+		"zoomTimeline": "Zoom Timeline",
+		"stepFrame": "Step One Frame"
 	}
 }

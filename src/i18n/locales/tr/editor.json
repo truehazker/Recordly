@@ -202,7 +202,8 @@
 		"panTimeline": "Zaman Çizelgesini Kaydır",
 		"zoomTimeline": "Zaman Çizelgesini Yakınlaştır",
 		"cycleAnnotations": "Açıklamalar Arasında Geç",
-		"tab": "Sekme"
+		"tab": "Sekme",
+		"stepFrame": "Bir kare ilerle"
 	},
 	"actions": {
 		"saveAgain": "Tekrar Kaydet",

@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Yakınlaştırma Ekle",
+		"cutTool": "Kesme aracı",
 		"addTrim": "Kırpma Ekle",
 		"addSpeed": "Hızlandırma Ekle",
 		"addAnnotation": "Açıklama Ekle",
@@ -14,6 +15,7 @@
 		"cycleBackward": "Açıklamalar Arasında Geri Geç",
 		"deleteSelectedAlt": "Seçilenleri Sil (alternatif)",
 		"panTimeline": "Zaman Çizelgesini Kaydır",
-		"zoomTimeline": "Zaman Çizelgesini Yakınlaştır"
+		"zoomTimeline": "Zaman Çizelgesini Yakınlaştır",
+		"stepFrame": "Bir kare ilerle"
 	}
 }

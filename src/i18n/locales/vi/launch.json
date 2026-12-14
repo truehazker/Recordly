@@ -4,6 +4,7 @@
 		"audioSettings": "Cài đặt âm thanh",
 		"camera": "Camera",
 		"cameraSettings": "Cài đặt camera",
+		"cameraRoundness": "Độ bo góc",
 		"systemAudio": "Âm thanh máy tính",
 		"systemAudioDescription": "Âm thanh từ ứng dụng, video và hệ thống",
 		"off": "Tắt",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} đã là phiên bản mới nhất.",
 			"availableTitle": "Đã có Recordly {{version}}.",
 			"availableGenericTitle": "Đã có bản cập nhật mới."
-		}
+		},
+		"allSystemSound": "Toàn bộ âm thanh máy tính",
+		"systemSoundSource": "Ghi âm thanh từ",
+		"systemSoundSourceShort": "Nguồn",
+		"loadingApps": "Đang tải ứng dụng…",
+		"appNotRunning": "Chưa mở",
+		"back": "Quay lại",
+		"echoCancellation": "Khử tiếng vọng",
+		"echoCancellationAuto": "Tự động",
+		"echoCancellationHint": "Loại âm thanh máy tính mà micrô thu từ loa. Chế độ tự động bỏ qua khi dùng tai nghe."
 	},
 	"sourceSelector": {
 		"loadingSources": "Đang tải nguồn...",

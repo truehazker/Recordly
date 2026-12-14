@@ -80,5 +80,8 @@
 	"recordingRelinkFailed": "No se pudo volver a vincular la grabación",
 	"pauseRecordingTrackFailed": "La grabación de pantalla se pausó, pero no se pudo pausar una pista de cámara o audio.",
 	"resumeRecordingTrackFailed": "La grabación de pantalla se reanudó, pero no se pudo reanudar una pista de cámara o audio.",
-	"captionFilesSaveFailed": "El vídeo se guardó, pero no se pudieron guardar algunos archivos de subtítulos."
+	"captionFilesSaveFailed": "El vídeo se guardó, pero no se pudieron guardar algunos archivos de subtítulos.",
+	"systemAudioAppUnavailable": "{{app}} no está abierta, así que se graba todo el audio del ordenador.",
+	"systemAudioAppStoppedAllAudio": "El sonido de la app elegida se detuvo a mitad, así que el resto de la grabación tiene todo el audio del ordenador.",
+	"systemAudioAppStoppedSilent": "El sonido de la app elegida se detuvo a mitad, así que el resto de la grabación no tiene audio del ordenador."
 }

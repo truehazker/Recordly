@@ -17,6 +17,7 @@
 		"micToggleDisabledTip": "Il microfono non può essere attivato/disattivato durante la registrazione",
 		"disableWebcam": "Disabilita overlay webcam",
 		"cameraSettings": "Impostazioni fotocamera",
+		"cameraRoundness": "Arrotondamento",
 		"enableWebcam": "Abilita overlay webcam",
 		"countdownDelay": "Ritardo conto alla rovescia",
 		"noDelay": "Nessun ritardo",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} è aggiornato.",
 			"availableTitle": "Recordly {{version}} è disponibile.",
 			"availableGenericTitle": "È disponibile un aggiornamento."
-		}
+		},
+		"allSystemSound": "Tutto l’audio del computer",
+		"systemSoundSource": "Registra audio da",
+		"systemSoundSourceShort": "Sorgente",
+		"loadingApps": "Caricamento app…",
+		"appNotRunning": "Non aperta",
+		"back": "Indietro",
+		"echoCancellation": "Cancellazione dell’eco",
+		"echoCancellationAuto": "Automatica",
+		"echoCancellationHint": "Rimuove l’audio del computer che il microfono capta dagli altoparlanti. In automatico viene saltata con le cuffie."
 	},
 	"sourceSelector": {
 		"loadingSources": "Caricamento sorgenti...",

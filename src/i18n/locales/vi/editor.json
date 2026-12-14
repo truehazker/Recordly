@@ -202,7 +202,8 @@
 		"panTimeline": "Di chuyển dòng thời gian",
 		"zoomTimeline": "Thu phóng dòng thời gian",
 		"cycleAnnotations": "Chuyển qua các chú thích",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "Bước một khung hình"
 	},
 	"actions": {
 		"saveAgain": "Lưu lại",

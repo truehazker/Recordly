@@ -202,7 +202,8 @@
 		"panTimeline": "Déplacer la timeline",
 		"zoomTimeline": "Zoomer la timeline",
 		"cycleAnnotations": "Parcourir les annotations",
-		"tab": "Tab"
+		"tab": "Tab",
+		"stepFrame": "Avancer d’une image"
 	},
 	"actions": {
 		"saveAgain": "Enregistrer à nouveau",

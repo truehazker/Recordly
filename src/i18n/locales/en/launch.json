@@ -4,6 +4,7 @@
 		"audioSettings": "Audio settings",
 		"camera": "Camera",
 		"cameraSettings": "Camera settings",
+		"cameraRoundness": "Roundness",
 		"systemAudio": "Computer audio",
 		"systemAudioDescription": "Apps, videos and system sounds",
 		"off": "Off",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}} is up to date.",
 			"availableTitle": "Recordly {{version}} is available.",
 			"availableGenericTitle": "An update is available."
-		}
+		},
+		"allSystemSound": "All computer audio",
+		"systemSoundSource": "Record sound from",
+		"systemSoundSourceShort": "Source",
+		"loadingApps": "Loading apps…",
+		"appNotRunning": "Not running",
+		"back": "Back",
+		"echoCancellation": "Echo cancellation",
+		"echoCancellationAuto": "Auto",
+		"echoCancellationHint": "Removes computer audio the mic picks up from your speakers. Auto skips it when you use headphones."
 	},
 	"sourceSelector": {
 		"loadingSources": "Loading sources...",

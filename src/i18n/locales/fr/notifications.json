@@ -80,5 +80,8 @@
 	"recordingRelinkFailed": "Impossible de rétablir le lien avec l’enregistrement",
 	"pauseRecordingTrackFailed": "L’enregistrement de l’écran a été mis en pause, mais une piste de caméra ou audio n’a pas pu être mise en pause.",
 	"resumeRecordingTrackFailed": "L’enregistrement de l’écran a repris, mais une piste de caméra ou audio n’a pas pu reprendre.",
-	"captionFilesSaveFailed": "La vidéo a été enregistrée, mais certains fichiers de sous-titres n’ont pas pu être enregistrés."
+	"captionFilesSaveFailed": "La vidéo a été enregistrée, mais certains fichiers de sous-titres n’ont pas pu être enregistrés.",
+	"systemAudioAppUnavailable": "{{app}} n’est pas ouverte : tout l’audio de l’ordinateur est enregistré.",
+	"systemAudioAppStoppedAllAudio": "Le son de l’app choisie s’est arrêté en cours de route : la suite de l’enregistrement contient tout l’audio de l’ordinateur.",
+	"systemAudioAppStoppedSilent": "Le son de l’app choisie s’est arrêté en cours de route : la suite de l’enregistrement ne contient pas d’audio de l’ordinateur."
 }

@@ -20,7 +20,6 @@
 	"sourceLoadError": "Unable to load the recording source. Pick a screen again.",
 	"recordingSetup": "Recording setup",
 	"chooseSource": "Choose recording source",
-	"pickSource": "Pick source",
 	"sourcesLoadError": "Could not load recording sources. Try refreshing the list.",
 	"selectionUnavailable": "Source selection is unavailable during recording.",
 	"selectionError": "Could not select that source. Try again after recording stops.",

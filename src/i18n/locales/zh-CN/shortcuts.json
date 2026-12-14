@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "添加缩放",
+		"cutTool": "剪切工具",
 		"addTrim": "添加修剪",
 		"addSpeed": "添加变速",
 		"addAnnotation": "添加注释",
@@ -14,6 +15,7 @@
 		"cycleBackward": "向后循环切换注释",
 		"deleteSelectedAlt": "删除选中（替代）",
 		"panTimeline": "平移时间线",
-		"zoomTimeline": "缩放时间线"
+		"zoomTimeline": "缩放时间线",
+		"stepFrame": "逐帧移动"
 	}
 }

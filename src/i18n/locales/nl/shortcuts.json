@@ -1,6 +1,7 @@
 {
 	"actions": {
 		"addZoom": "Zoom toevoegen",
+		"cutTool": "Knipgereedschap",
 		"addTrim": "Trim toevoegen",
 		"addSpeed": "Snelheid toevoegen",
 		"addAnnotation": "Annotatie toevoegen",
@@ -14,6 +15,7 @@
 		"cycleBackward": "Annotaties achteruit doorlopen",
 		"deleteSelectedAlt": "Selectie verwijderen (alt)",
 		"panTimeline": "Tijdlijn verschuiven",
-		"zoomTimeline": "Tijdlijn zoomen"
+		"zoomTimeline": "Tijdlijn zoomen",
+		"stepFrame": "Eén frame verder"
 	}
 }

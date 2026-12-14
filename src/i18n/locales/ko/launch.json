@@ -1,5 +1,6 @@
 {
 	"recording": {
+		"cameraRoundness": "둥글기",
 		"audio": "오디오",
 		"camera": "카메라",
 		"systemAudio": "컴퓨터 오디오",
@@ -66,7 +67,16 @@
 			"upToDateTitle": "Recordly {{version}}은(는) 최신 버전입니다.",
 			"availableTitle": "Recordly {{version}}을(를) 사용할 수 있습니다.",
 			"availableGenericTitle": "업데이트를 사용할 수 있습니다."
-		}
+		},
+		"allSystemSound": "모든 컴퓨터 오디오",
+		"systemSoundSource": "사운드 녹음 대상",
+		"systemSoundSourceShort": "소스",
+		"loadingApps": "앱 불러오는 중…",
+		"appNotRunning": "실행 중 아님",
+		"back": "뒤로",
+		"echoCancellation": "에코 제거",
+		"echoCancellationAuto": "자동",
+		"echoCancellationHint": "스피커에서 마이크로 들어간 컴퓨터 오디오를 제거합니다. 자동은 헤드폰 사용 시 건너뜁니다."
 	},
 	"sourceSelector": {
 		"loadingSources": "소스를 불러오는 중...",
