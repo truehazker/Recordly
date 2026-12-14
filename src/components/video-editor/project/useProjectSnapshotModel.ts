@@ -123,6 +123,7 @@ export function useProjectSnapshotModel({
 				aspectRatio,
 				sourceAudioTrackSettingsByClip: timeline.sourceAudioTrackSettingsByClip,
 				defaultSourceAudioTrackSettings: timeline.defaultSourceAudioTrackSettings,
+				sourceAudioTrackVolumes: timeline.sourceAudioTrackVolumes,
 			}),
 		[
 			appearance.wallpaper,
@@ -178,6 +179,7 @@ export function useProjectSnapshotModel({
 			aspectRatio,
 			timeline.sourceAudioTrackSettingsByClip,
 			timeline.defaultSourceAudioTrackSettings,
+			timeline.sourceAudioTrackVolumes,
 			buildPersistedState,
 		],
 	);

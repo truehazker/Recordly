@@ -5,6 +5,7 @@ import { getPreviewPlaybackRateRange } from "@/components/video-editor/videoPlay
 
 import type { ResolvedSettingsPanelProps } from "./settingsPanelDefaults";
 import { useSettingsTranslations } from "./useSettingsTranslations";
+import { VolumeControl } from "./VolumeControl";
 
 export const clipSettingsKeys = [
 	"selectedClipSpeed",
@@ -13,6 +14,10 @@ export const clipSettingsKeys = [
 	"onResetClipAudio",
 	"onClipSpeedChange",
 	"onClipMutedChange",
+	"sourceAudioTrackMeta",
+	"sourceAudioTrackSettings",
+	"onSourceAudioTrackVolumeChange",
+	"onSourceAudioTrackNormalizeChange",
 ] as const;
 type Props = Pick<ResolvedSettingsPanelProps, (typeof clipSettingsKeys)[number]> & {
 	clipSpeedRange: ReturnType<typeof getPreviewPlaybackRateRange>;
@@ -25,7 +30,13 @@ export function ClipSettings(props: Props) {
 		onResetClipAudio,
 		onClipSpeedChange,
 		onClipMutedChange,
+		sourceAudioTrackMeta,
+		sourceAudioTrackSettings,
+		onSourceAudioTrackVolumeChange,
+		onSourceAudioTrackNormalizeChange,
 	} = props;
+	// One track needs no name; with system and mic audio each control names its track.
+	const namesTracks = sourceAudioTrackMeta.length > 1;
 	const { tSettings, formatNumber } = useSettingsTranslations();
 	const { clipSpeedRange } = props;
 	return (
@@ -60,6 +71,33 @@ export function ClipSettings(props: Props) {
 					aria-label={tSettings("clip.mute", "Mute clip")}
 				/>
 			</label>
+			{sourceAudioTrackMeta.map((track) => {
+				const setting = sourceAudioTrackSettings[track.id];
+				const normalizeLabel = namesTracks
+					? `${tSettings("audio.normalize", "Normalize")} · ${track.label}`
+					: tSettings("audio.normalize", "Normalize");
+				return (
+					<div key={track.id} className="flex flex-col gap-1">
+						<VolumeControl
+							label={namesTracks ? track.label : tSettings("audio.volume", "Volume")}
+							value={setting?.volume ?? 1}
+							onChange={(volume) =>
+								onSourceAudioTrackVolumeChange?.(track.id, volume)
+							}
+						/>
+						<label className="flex items-center justify-between py-2">
+							<span className="text-xs text-muted-foreground">{normalizeLabel}</span>
+							<Switch
+								checked={Boolean(setting?.normalize)}
+								onCheckedChange={(normalize) =>
+									onSourceAudioTrackNormalizeChange?.(track.id, normalize)
+								}
+								aria-label={normalizeLabel}
+							/>
+						</label>
+					</div>
+				);
+			})}
 			{hasClipAudioOverrides && onResetClipAudio && (
 				<Button type="button" variant="ghost" onClick={onResetClipAudio}>
 					{tSettings("clip.resetAudioSettings", "Reset audio settings")}

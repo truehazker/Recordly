@@ -9,6 +9,9 @@ export interface SourceAudioTrackSetting {
 
 export type SourceAudioTrackSettings = Record<string, SourceAudioTrackSetting>;
 
+/** Whole-recording volume per source track (1 = 100%); a missing track plays at unity. */
+export type SourceAudioTrackVolumes = Partial<Record<SourceAudioTrackId, number>>;
+
 export interface SourceAudioTrackMetaItem {
 	id: SourceAudioTrackId;
 	label: string;

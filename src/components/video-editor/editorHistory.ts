@@ -1,4 +1,4 @@
-import type { SourceAudioTrackSettings } from "./audio/audioTypes";
+import type { SourceAudioTrackSettings, SourceAudioTrackVolumes } from "./audio/audioTypes";
 import type {
 	AnnotationRegion,
 	AudioRegion,
@@ -17,6 +17,7 @@ export type EditorHistorySnapshot = {
 	autoCaptions: CaptionCue[];
 	sourceAudioTrackSettingsByClip: Record<string, SourceAudioTrackSettings>;
 	defaultSourceAudioTrackSettings: SourceAudioTrackSettings;
+	sourceAudioTrackVolumes: SourceAudioTrackVolumes;
 	selectedZoomId: string | null;
 	selectedClipId: string | null;
 	selectedAnnotationId: string | null;
@@ -134,6 +135,12 @@ function captureHistorySnapshot(
 		)
 			? previous.defaultSourceAudioTrackSettings
 			: globalThis.structuredClone(snapshot.defaultSourceAudioTrackSettings),
+		sourceAudioTrackVolumes: areDeepEqual(
+			snapshot.sourceAudioTrackVolumes,
+			previous.sourceAudioTrackVolumes,
+		)
+			? previous.sourceAudioTrackVolumes
+			: globalThis.structuredClone(snapshot.sourceAudioTrackVolumes),
 	};
 }
 

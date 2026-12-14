@@ -1,5 +1,7 @@
 import { DEFAULT_WALLPAPER_PATH } from "@/lib/wallpapers";
 import { ASPECT_RATIOS, type AspectRatio, isCustomAspectRatio } from "@/utils/aspectRatioUtils";
+import type { SourceAudioTrackVolumes } from "./audio/audioTypes";
+import { clampGain } from "./audio/previewGain";
 import { rippleRegionAnchors, rippleRegions } from "./clipSequence";
 import { normalizeProjectCaptions } from "./projectCaptionsNormalization";
 import { normalizeProjectCrop } from "./projectCropNormalization";
@@ -97,6 +99,15 @@ export function normalizeSavedProjectEditor(
 			? migrateLegacyBorderRadius(savedRadius)
 			: (savedRadius ?? migrateLegacyBorderRadius(0));
 	return normalizeProjectEditor({ ...editor, borderRadius });
+}
+
+function normalizeSourceAudioTrackVolumes(value: unknown): SourceAudioTrackVolumes {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+	return Object.fromEntries(
+		Object.entries(value)
+			.filter((entry): entry is [string, number] => isFiniteNumber(entry[1]))
+			.map(([trackId, volume]) => [trackId, clampGain(volume)]),
+	);
 }
 
 export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): ProjectEditorState {
@@ -238,6 +249,7 @@ export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): Pro
 			typeof editor.defaultSourceAudioTrackSettings === "object"
 				? editor.defaultSourceAudioTrackSettings
 				: {},
+		sourceAudioTrackVolumes: normalizeSourceAudioTrackVolumes(editor.sourceAudioTrackVolumes),
 		aspectRatio:
 			typeof editor.aspectRatio === "string" &&
 			(validAspectRatios.has(editor.aspectRatio as AspectRatio) ||

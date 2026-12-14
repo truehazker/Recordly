@@ -127,7 +127,7 @@ export function useAudioRegionCommands({
 	const handleAudioVolumeChange = useCallback(
 		(volume: number) => {
 			if (!selectedAudioId || !Number.isFinite(volume)) return;
-			const nextVolume = Math.max(0, Math.min(1, volume));
+			const nextVolume = Math.max(0, volume);
 			setAudioRegions((current) =>
 				current.map((region) =>
 					region.id === selectedAudioId ? { ...region, volume: nextVolume } : region,

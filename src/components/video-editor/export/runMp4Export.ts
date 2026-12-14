@@ -1,5 +1,6 @@
 import { toast } from "@/components/ui/toast";
 import { translate } from "@/i18n/runtime";
+import { applySourceAudioTrackVolumesForExport } from "@/lib/exporter/audioProcessorShared";
 import { exportCloudVideo } from "@/lib/exporter/cloudVideoExporter";
 import { getMp4ExportBitrate } from "@/lib/exporter/exportBitrate";
 import { exportMp4WithRecovery } from "@/lib/exporter/modernExportRecovery";
@@ -146,7 +147,6 @@ export async function runMp4Export(context: ExportBranchContext): Promise<Export
 		...(sharing ? { deliveryProfile: "cloud", rateControl: "variable" } : {}),
 		bitrate,
 	});
-	const sourceAudioTrackSettingsForExport = timeline.defaultSourceAudioTrackSettings;
 	let reportedNvidiaFallback = false;
 	const omittedLayers = trackOmittedExportLayers(diagnostics.record);
 
@@ -198,8 +198,11 @@ export async function runMp4Export(context: ExportBranchContext): Promise<Export
 		clipRegions,
 		sourceAudioFallbackPaths: audio.sourceAudioFallbackPaths,
 		sourceAudioFallbackStartDelayMsByPath: audio.sourceAudioFallbackStartDelayMsByPath,
-		sourceAudioTrackSettings: sourceAudioTrackSettingsForExport,
-		sourceAudioTrackSettingsByClip: timeline.sourceAudioTrackSettingsByClip,
+		...applySourceAudioTrackVolumesForExport(
+			timeline.defaultSourceAudioTrackSettings,
+			timeline.sourceAudioTrackSettingsByClip,
+			timeline.sourceAudioTrackVolumes,
+		),
 	};
 
 	// Start where this device last needed to be, instead of rediscovering each fallback.

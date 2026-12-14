@@ -82,6 +82,14 @@ export function hasNoTimelineEdits(project: EditorProjectData, durationMs: numbe
 				return false;
 		}
 	}
+	const trackVolumes = editor.sourceAudioTrackVolumes;
+	if (
+		trackVolumes !== undefined &&
+		(!trackVolumes ||
+			typeof trackVolumes !== "object" ||
+			Object.values(trackVolumes).some((volume) => volume !== 1))
+	)
+		return false;
 	for (const key of [
 		"zoomRegions",
 		"trimRegions",

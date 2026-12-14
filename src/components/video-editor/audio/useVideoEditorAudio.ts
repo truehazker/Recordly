@@ -1,5 +1,8 @@
 import React, { useMemo } from "react";
-import type { SourceAudioTrackSettings } from "@/components/video-editor/audio/audioTypes";
+import type {
+	SourceAudioTrackSettings,
+	SourceAudioTrackVolumes,
+} from "@/components/video-editor/audio/audioTypes";
 import { resolveSourceTrackRoutingPolicy } from "@/lib/exporter/sourceTrackRoutingPolicy";
 import type { AudioRegion, ClipRegion } from "../types";
 import { findClipAtTimelineTime } from "../types";
@@ -36,6 +39,8 @@ interface UseVideoEditorAudioParams {
 	setDefaultSourceAudioTrackSettings: React.Dispatch<
 		React.SetStateAction<SourceAudioTrackSettings>
 	>;
+	sourceAudioTrackVolumes: SourceAudioTrackVolumes;
+	setSourceAudioTrackVolumes: React.Dispatch<React.SetStateAction<SourceAudioTrackVolumes>>;
 	currentTime: number;
 	timelineTime: number;
 	previewSeekVersion: number;
@@ -56,6 +61,8 @@ export function useVideoEditorAudio({
 	setSourceAudioTrackSettingsByClip,
 	defaultSourceAudioTrackSettings,
 	setDefaultSourceAudioTrackSettings,
+	sourceAudioTrackVolumes,
+	setSourceAudioTrackVolumes,
 	currentTime,
 	timelineTime,
 	previewSeekVersion,
@@ -104,6 +111,7 @@ export function useVideoEditorAudio({
 		onSourceAudioTracksMetaChange,
 		onSelectedClipSourceAudioTrackVolumeChange,
 		onSelectedClipSourceAudioTrackNormalizeChange,
+		onSourceAudioTrackVolumeChange,
 		embeddedSourcePreviewGain,
 		getSourceTrackPreviewGain,
 	} = useClipAudioSettingsController({
@@ -113,6 +121,8 @@ export function useVideoEditorAudio({
 		setSourceAudioTrackSettingsByClip,
 		defaultSourceAudioTrackSettings,
 		setDefaultSourceAudioTrackSettings,
+		sourceAudioTrackVolumes,
+		setSourceAudioTrackVolumes,
 	});
 
 	const { playSourceAudioPreview } = useAudioPreviewSync({
@@ -147,6 +157,7 @@ export function useVideoEditorAudio({
 		onSourceAudioTracksMetaChange,
 		onSelectedClipSourceAudioTrackVolumeChange,
 		onSelectedClipSourceAudioTrackNormalizeChange,
+		onSourceAudioTrackVolumeChange,
 		embeddedSourcePreviewGain,
 		getSourceTrackPreviewGain,
 	};

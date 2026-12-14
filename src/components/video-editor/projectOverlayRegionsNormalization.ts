@@ -119,7 +119,7 @@ export function normalizeProjectOverlayRegions(editor: Partial<ProjectEditorStat
 						sourceStartMs: isFiniteNumber(region.sourceStartMs)
 							? Math.max(0, Math.round(region.sourceStartMs))
 							: 0,
-						volume: isFiniteNumber(region.volume) ? clamp(region.volume, 0, 1) : 1,
+						volume: isFiniteNumber(region.volume) ? Math.max(0, region.volume) : 1,
 						normalize: Boolean(region.normalize),
 						trackIndex: isFiniteNumber(region.trackIndex)
 							? Math.max(0, Math.floor(region.trackIndex))

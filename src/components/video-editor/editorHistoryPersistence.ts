@@ -17,7 +17,11 @@ const collections = [
 	"audioRegions",
 	"autoCaptions",
 ] as const;
-const settings = ["sourceAudioTrackSettingsByClip", "defaultSourceAudioTrackSettings"] as const;
+const settings = [
+	"sourceAudioTrackSettingsByClip",
+	"defaultSourceAudioTrackSettings",
+	"sourceAudioTrackVolumes",
+] as const;
 const selections = [
 	"selectedZoomId",
 	"selectedClipId",
@@ -49,6 +53,7 @@ export function createProjectHistorySnapshot(
 		autoCaptions: editor.autoCaptions ?? [],
 		sourceAudioTrackSettingsByClip: editor.sourceAudioTrackSettingsByClip ?? {},
 		defaultSourceAudioTrackSettings: editor.defaultSourceAudioTrackSettings ?? {},
+		sourceAudioTrackVolumes: editor.sourceAudioTrackVolumes ?? {},
 		selectedZoomId: null,
 		selectedClipId: null,
 		selectedAnnotationId: null,
@@ -118,7 +123,9 @@ export function restoreEditorHistory(
 				if (!Array.isArray(snapshot[key])) throw new Error("Invalid history collection");
 				data[key] = snapshot[key].map(read);
 			}
-			for (const key of settings) data[key] = read(snapshot[key]);
+			// History saved before a setting existed simply lacks its key.
+			for (const key of settings)
+				if (snapshot[key] !== undefined) data[key] = read(snapshot[key]);
 			const normalized = createProjectHistorySnapshot(normalizeProjectEditor(data));
 			for (const key of selections)
 				normalized[key] = typeof snapshot[key] === "string" ? snapshot[key] : null;

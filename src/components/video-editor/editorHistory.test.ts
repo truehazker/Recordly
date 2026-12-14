@@ -21,6 +21,7 @@ function createSnapshot(id: string | null): EditorHistorySnapshot {
 		autoCaptions: [],
 		sourceAudioTrackSettingsByClip: {},
 		defaultSourceAudioTrackSettings: {},
+		sourceAudioTrackVolumes: {},
 		selectedZoomId: id,
 		selectedClipId: id ? `clip-${id}` : null,
 		selectedAnnotationId: null,

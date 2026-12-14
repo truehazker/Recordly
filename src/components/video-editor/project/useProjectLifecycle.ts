@@ -87,7 +87,10 @@ export function useProjectLifecycle(input: Input) {
 			const loadedProject = candidate;
 			const sourcePath = fromFileUrl(loadedProject.videoPath);
 			const persistedEditor = stripPersistedDevMotionBlurSettings(loadedProject.editor ?? {});
-			const normalizedEditor = normalizeSavedProjectEditor(persistedEditor, loadedProject.version);
+			const normalizedEditor = normalizeSavedProjectEditor(
+				persistedEditor,
+				loadedProject.version,
+			);
 			const hasSavedClipSequence = Array.isArray(persistedEditor.clipRegions);
 			// Probe before replacing any editor state, so a failed legacy migration is transactional.
 			const editor = await migrateLegacyTrimOnlyProject(
@@ -211,6 +214,7 @@ export function useProjectLifecycle(input: Input) {
 			timeline.setDefaultSourceAudioTrackSettings(
 				editor.defaultSourceAudioTrackSettings ?? {},
 			);
+			timeline.setSourceAudioTrackVolumes(editor.sourceAudioTrackVolumes ?? {});
 			timeline.setAutoCaptions(editor.autoCaptions);
 			timeline.setAutoCaptionSettings(editor.autoCaptionSettings);
 			current.setAspectRatio(editor.aspectRatio);
@@ -374,6 +378,7 @@ export function useProjectLifecycle(input: Input) {
 		timeline.setCursorTelemetrySourcePath(null);
 		timeline.setSourceAudioTrackSettingsByClip({});
 		timeline.setDefaultSourceAudioTrackSettings({});
+		timeline.setSourceAudioTrackVolumes({});
 		timeline.setHasClipSourceAudio(false);
 		timeline.setAutoCaptions([]);
 		timeline.setAutoCaptionSettings((previous) => ({ ...previous, enabled: false }));

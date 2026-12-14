@@ -31,9 +31,9 @@ export interface ResolvedAudioPlan {
 	masterGain: number;
 }
 
-function clampGain(value: number, max: number) {
+function clampGain(value: number) {
 	if (!Number.isFinite(value)) return 1;
-	return Math.max(0, Math.min(max, value));
+	return Math.max(0, value);
 }
 
 export function buildResolvedAudioPlan(input: {
@@ -75,7 +75,7 @@ export function buildResolvedAudioPlan(input: {
 			startDelayMs: 0,
 			sourceStartMs: Math.max(0, region.sourceStartMs ?? 0),
 		},
-		gain: clampGain(region.volume * (region.normalize ? SOURCE_AUDIO_NORMALIZE_GAIN : 1), 1),
+		gain: clampGain(region.volume * (region.normalize ? SOURCE_AUDIO_NORMALIZE_GAIN : 1)),
 		timelineBinding: {
 			startMs: Math.max(0, region.startMs),
 			endMs: Math.max(0, region.endMs),
@@ -91,7 +91,7 @@ export function buildResolvedAudioPlan(input: {
 				path: audioPath,
 				startDelayMs: 0,
 			},
-			gain: clampGain(input.sourceTrackGainById?.[trackId] ?? 1, 2),
+			gain: clampGain(input.sourceTrackGainById?.[trackId] ?? 1),
 			timelineBinding: {
 				startMs: 0,
 				endMs: Number.POSITIVE_INFINITY,
@@ -107,7 +107,7 @@ export function buildResolvedAudioPlan(input: {
 				path: input.videoResource,
 				startDelayMs: 0,
 			},
-			gain: clampGain(input.embeddedGain ?? input.sourceTrackGainById?.mixed ?? 1, 2),
+			gain: clampGain(input.embeddedGain ?? input.sourceTrackGainById?.mixed ?? 1),
 			timelineBinding: {
 				startMs: 0,
 				endMs: Number.POSITIVE_INFINITY,
@@ -122,6 +122,6 @@ export function buildResolvedAudioPlan(input: {
 		muteEmbeddedPreview: hasDedicatedTracks && !includeEmbeddedInExport,
 		includeEmbeddedInExport,
 		tracks,
-		masterGain: clampGain(input.masterGain ?? 1, 1),
+		masterGain: Math.min(1, clampGain(input.masterGain ?? 1)),
 	};
 }

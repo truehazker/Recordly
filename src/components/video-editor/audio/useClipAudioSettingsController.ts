@@ -1,9 +1,14 @@
 import React, { useCallback, useMemo } from "react";
-import {
-	SOURCE_AUDIO_NORMALIZE_GAIN,
-	type SourceAudioTrackSettings,
+import type {
+	SourceAudioTrackSettings,
+	SourceAudioTrackVolumes,
 } from "@/components/video-editor/audio/audioTypes";
+import {
+	applySourceAudioTrackVolumes,
+	resolveSourceTrackGain,
+} from "@/lib/exporter/audioProcessorShared";
 import { getSourceTrackIdFromPath } from "@/lib/exporter/audioRoutingEngine";
+import { clampGain } from "./previewGain";
 import { useSourceAudioTrackSettings } from "./useSourceAudioTrackSettings";
 
 interface UseClipAudioSettingsControllerParams {
@@ -17,6 +22,8 @@ interface UseClipAudioSettingsControllerParams {
 	setDefaultSourceAudioTrackSettings: React.Dispatch<
 		React.SetStateAction<SourceAudioTrackSettings>
 	>;
+	sourceAudioTrackVolumes: SourceAudioTrackVolumes;
+	setSourceAudioTrackVolumes: React.Dispatch<React.SetStateAction<SourceAudioTrackVolumes>>;
 }
 
 export function useClipAudioSettingsController({
@@ -26,6 +33,8 @@ export function useClipAudioSettingsController({
 	setSourceAudioTrackSettingsByClip,
 	defaultSourceAudioTrackSettings,
 	setDefaultSourceAudioTrackSettings,
+	sourceAudioTrackVolumes,
+	setSourceAudioTrackVolumes,
 }: UseClipAudioSettingsControllerParams) {
 	const {
 		sourceAudioTrackMeta,
@@ -46,8 +55,18 @@ export function useClipAudioSettingsController({
 
 	const previewSourceAudioTrackSettings = useMemo(
 		() =>
-			activeClipId ? activeSourceAudioTrackSettings : selectedClipSourceAudioTrackSettings,
-		[activeClipId, activeSourceAudioTrackSettings, selectedClipSourceAudioTrackSettings],
+			applySourceAudioTrackVolumes(
+				activeClipId
+					? activeSourceAudioTrackSettings
+					: selectedClipSourceAudioTrackSettings,
+				sourceAudioTrackVolumes,
+			),
+		[
+			activeClipId,
+			activeSourceAudioTrackSettings,
+			selectedClipSourceAudioTrackSettings,
+			sourceAudioTrackVolumes,
+		],
 	);
 
 	const embeddedTrackId = useMemo<"mixed" | "system">(() => {
@@ -57,26 +76,28 @@ export function useClipAudioSettingsController({
 		return hasSystemTrack ? "system" : "mixed";
 	}, [sourceAudioTrackMeta]);
 
-	const embeddedSourcePreviewGain = useMemo(() => {
-		const settings = previewSourceAudioTrackSettings[embeddedTrackId] ?? {
-			volume: 1,
-			normalize: false,
-		};
-		const normalizeGain = settings.normalize ? SOURCE_AUDIO_NORMALIZE_GAIN : 1;
-		return Math.max(0, Math.min(1, settings.volume * normalizeGain));
-	}, [embeddedTrackId, previewSourceAudioTrackSettings]);
+	const embeddedSourcePreviewGain = useMemo(
+		() => resolveSourceTrackGain(previewSourceAudioTrackSettings, embeddedTrackId),
+		[embeddedTrackId, previewSourceAudioTrackSettings],
+	);
 
 	const getSourceTrackPreviewGain = useCallback(
-		(audioPath: string) => {
-			const trackId = getSourceTrackIdFromPath(audioPath);
-			const settings = previewSourceAudioTrackSettings[trackId] ?? {
-				volume: 1,
-				normalize: false,
-			};
-			const normalizeGain = settings.normalize ? SOURCE_AUDIO_NORMALIZE_GAIN : 1;
-			return Math.max(0, Math.min(1, settings.volume * normalizeGain));
-		},
+		(audioPath: string) =>
+			resolveSourceTrackGain(
+				previewSourceAudioTrackSettings,
+				getSourceTrackIdFromPath(audioPath),
+			),
 		[previewSourceAudioTrackSettings],
+	);
+
+	const onSourceAudioTrackVolumeChange = useCallback(
+		(trackId: string, volume: number) => {
+			const next = clampGain(volume);
+			setSourceAudioTrackVolumes((prev) =>
+				prev[trackId] === next ? prev : { ...prev, [trackId]: next },
+			);
+		},
+		[setSourceAudioTrackVolumes],
 	);
 
 	return {
@@ -87,6 +108,7 @@ export function useClipAudioSettingsController({
 		onSourceAudioTracksMetaChange,
 		onSelectedClipSourceAudioTrackVolumeChange,
 		onSelectedClipSourceAudioTrackNormalizeChange,
+		onSourceAudioTrackVolumeChange,
 		embeddedSourcePreviewGain,
 		getSourceTrackPreviewGain,
 	};
