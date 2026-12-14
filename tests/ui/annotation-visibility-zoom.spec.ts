@@ -94,7 +94,10 @@ test("new text and masks stay inside the visible preview during a corner-focused
 	const clip = (await page.locator('[data-variant="clip"] .timeline-block').boundingBox())!;
 	const row = (await page.locator('[data-timeline-row="row-clip"]').boundingBox())!;
 	await page.mouse.click(clip.x + clip.width * 0.5, row.y - 8);
-	await expect(page.getByTestId("playhead-cap")).toHaveAttribute("aria-label", "Playhead 3.0s");
+	await expect(page.getByTestId("playhead-cap")).toHaveAttribute(
+		"aria-label",
+		"Playhead 00:00:03:00",
+	);
 	for (const [index, tool] of ["Text", "Mask"].entries()) {
 		await page
 			.getByRole("toolbar", { name: "Annotation tools" })
@@ -119,7 +122,10 @@ test("new text and masks stay inside the visible preview during a corner-focused
 	await expect(page.locator("[data-blur-redaction]")).toHaveCount(0);
 	await page.locator('[data-variant="annotation"]').last().click();
 	await expect(page.locator("[data-blur-redaction]")).toBeVisible();
-	await expect(page.getByTestId("playhead-cap")).toHaveAttribute("aria-label", "Playhead 3.0s");
+	await expect(page.getByTestId("playhead-cap")).toHaveAttribute(
+		"aria-label",
+		"Playhead 00:00:03:00",
+	);
 	await page.screenshot({
 		path: "test-results/annotation-zoom-visible.png",
 		animations: "disabled",

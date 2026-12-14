@@ -38,7 +38,7 @@ test("the expanded playhead pill stays attached at both timeline edges", async (
 	const ruler = page.getByTestId("timeline-ruler");
 	const expectAttached = async () => {
 		await cap.hover();
-		await expect(cap).toHaveCSS("width", "68px");
+		await expect(cap).toHaveCSS("width", "80px");
 		await expect(ruler).toHaveCSS("opacity", "1");
 		await expect(ghost).toHaveCSS("display", "none");
 		const pill = (await cap.boundingBox())!;
@@ -47,9 +47,9 @@ test("the expanded playhead pill stays attached at both timeline edges", async (
 		expect(pill.x + pill.width - stroke.x - stroke.width / 2).toBeGreaterThanOrEqual(7);
 		expect(stroke.y).toBeCloseTo(pill.y + pill.height / 2, 0);
 		const firstTick = (await ruler.locator("span").first().boundingBox())!;
-		const zero = ruler.getByText(/^0:00(?:\.0+)?$/);
+		const zero = ruler.getByText("00:00:00:00", { exact: true });
 		const zeroBounds = (await zero.boundingBox())!;
-		const end = ruler.getByText(/^0:06(?:\.0+)?$/);
+		const end = ruler.getByText("00:00:06:00", { exact: true });
 		const endBounds = (await end.boundingBox())!;
 		const rulerBounds = (await ruler.boundingBox())!;
 		const scrollBounds = (await page.getByTestId("timeline-scroll").boundingBox())!;
@@ -76,10 +76,10 @@ test("the expanded playhead pill stays attached at both timeline edges", async (
 		expect(zeroBounds.y - rulerBounds.y).toBeCloseTo(14, 0);
 	};
 
-	await expect(cap).toHaveAttribute("aria-label", "Playhead 0.0s");
+	await expect(cap).toHaveAttribute("aria-label", "Playhead 00:00:00:00");
 	await expectAttached();
 	await seekTo(page, 1);
-	await expect(cap).toHaveAttribute("aria-label", "Playhead 6.0s");
+	await expect(cap).toHaveAttribute("aria-label", "Playhead 00:00:06:00");
 	await expectAttached();
 	await page.locator('[data-timeline-row="row-clip"]').hover();
 	await expect(ghost).toHaveCSS("display", "block");
@@ -90,7 +90,10 @@ test("Q and W trim the clip to the playhead and undo restores it", async ({ page
 	await page.keyboard.press("q");
 	await expect.poll(async () => (await spanFor(clip(page))).end).toBe(6000 - startCut);
 	expect((await spanFor(clip(page))).start).toBe(0);
-	await expect(page.getByTestId("playhead-cap")).toHaveAttribute("aria-label", "Playhead 0.0s");
+	await expect(page.getByTestId("playhead-cap")).toHaveAttribute(
+		"aria-label",
+		"Playhead 00:00:00:00",
+	);
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect(clip(page)).toHaveAttribute("data-end-ms", "6000");
 
@@ -113,7 +116,8 @@ test("the visible grip starts a trim and an edge snaps to the playhead", async (
 });
 
 test("a narrow clip still moves when its longer neighbor is selected", async ({ page }) => {
-	const cut = await seekTo(page, 0.002);
+	// About one frame in: the narrowest clip a split can make.
+	const cut = await seekTo(page, 0.006);
 	await page.getByRole("button", { name: /^Split Clip \(/ }).click();
 	const clips = page.locator('[data-variant="clip"]');
 	await expect(clips).toHaveCount(2);

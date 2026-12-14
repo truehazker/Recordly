@@ -24,13 +24,21 @@ test("clip filmstrip decodes different source frames and zoom blocks use the ava
 	test.setTimeout(60000);
 	await installDesktopBridge(page, "filmstrip.mp4");
 	await page.goto("/?windowType=editor");
-	const frames = page.getByTestId("clip-filmstrip").locator("img");
-	await expect.poll(() => frames.count(), { timeout: 20000 }).toBeGreaterThan(2);
-	expect(
-		await frames.evaluateAll(
-			(images) => new Set(images.map((image) => (image as HTMLImageElement).src)).size,
-		),
-	).toBeGreaterThan(2);
+	const frames = page.getByTestId("clip-filmstrip").locator("[data-source-ms]");
+	await expect
+		.poll(
+			() =>
+				frames.evaluateAll(
+					(tiles) =>
+						new Set(
+							tiles
+								.map((tile) => (tile as HTMLElement).style.backgroundImage)
+								.filter(Boolean),
+						).size,
+				),
+			{ timeout: 20000 },
+		)
+		.toBeGreaterThan(2);
 	const addZoom = page.getByRole("button", { name: "Add Zoom (Z)", exact: true });
 	await addZoom.click();
 	const zoom = page.locator('[data-timeline-item][data-variant="zoom"] .timeline-block');
@@ -41,7 +49,7 @@ test("clip filmstrip decodes different source frames and zoom blocks use the ava
 	await page.locator('[data-timeline-row="row-clip"]').hover();
 	await expect(ruler).toHaveCSS("transition-duration", "0.25s");
 	await expect(ruler).toHaveCSS("opacity", "1");
-	await expect(ruler.getByText(/^0:00(?:\.0+)?$/)).toBeVisible();
+	await expect(ruler.getByText("00:00:00:00", { exact: true })).toBeVisible();
 	await expect(ruler.getByText(/^\d+:\d{2}/).nth(1)).toBeVisible();
 	await page.screenshot({
 		path: "test-results/editor-filmstrip-zoom.png",
@@ -79,7 +87,7 @@ test("advanced controls, webcam defaults and captions have consistent layouts", 
 		"true",
 	);
 	await expect(page.getByRole("slider", { name: "Webcam Roundness" })).toHaveCount(0);
-	await page.getByRole("row", { name: "Square", exact: true }).click();
+	await page.getByRole("row", { name: "Squircle", exact: true }).click();
 	await expect(page.getByRole("slider", { name: "Webcam Roundness" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Replace footage", exact: true })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Webcam source", exact: true })).toHaveCount(0);

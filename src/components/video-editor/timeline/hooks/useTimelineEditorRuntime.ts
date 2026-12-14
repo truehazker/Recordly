@@ -13,6 +13,7 @@ import type {
 	ZoomFocus,
 	ZoomRegion,
 } from "../../types";
+import { snapToFrame } from "../core/timecode";
 import type { ClipSequenceSpan, TimelineShortcutBindings } from "../core/timelineTypes";
 import type { ZoomPresentationOptions } from "../core/zoomPresentation";
 import type { TimelineEditorHandle } from "../TimelineEditor";
@@ -47,6 +48,8 @@ interface UseTimelineEditorRuntimeParams {
 	onTrimSpanChange?: (id: string, span: Span) => void;
 	clipRegions: ClipRegion[];
 	onClipSplit?: (splitMs: number) => void;
+	cutToolActive?: boolean;
+	onCutToolActiveChange?: (active: boolean) => void;
 	onSeek?: (time: number) => void;
 	onClipSpanChange?: (id: string, span: ClipSequenceSpan) => void;
 	onClipDelete?: (id: string) => void;
@@ -79,6 +82,8 @@ interface UseTimelineEditorRuntimeParams {
 	onSelectCaption?: (id: string | null) => void;
 	isMac: boolean;
 	keyShortcuts: TimelineShortcutBindings;
+	/** Edits made at the playhead land on frame starts at this rate. */
+	frameRate: number;
 	isTimelineFocusedRef: RefObject<boolean | null>;
 	setTimelineZoomPosition: (position: number) => void;
 }
@@ -106,6 +111,8 @@ export function useTimelineEditorRuntime({
 	onTrimSpanChange,
 	clipRegions,
 	onClipSplit,
+	cutToolActive,
+	onCutToolActiveChange,
 	onSeek,
 	onClipSpanChange,
 	onClipDelete,
@@ -133,6 +140,7 @@ export function useTimelineEditorRuntime({
 	onSelectCaption,
 	isMac,
 	keyShortcuts,
+	frameRate,
 	isTimelineFocusedRef,
 	setTimelineZoomPosition,
 }: UseTimelineEditorRuntimeParams) {
@@ -257,15 +265,15 @@ export function useTimelineEditorRuntime({
 		if (!videoDuration || videoDuration === 0 || totalMs === 0 || !onClipSplit) {
 			return;
 		}
-		onClipSplit(currentTimeMs);
-	}, [videoDuration, totalMs, currentTimeMs, onClipSplit]);
+		onClipSplit(snapToFrame(currentTimeMs, frameRate));
+	}, [videoDuration, totalMs, currentTimeMs, onClipSplit, frameRate]);
 
 	const trimClipToPlayhead = useCallback(
 		(edge: ClipTrimEdge) => {
 			if (!onClipSpanChange || totalMs === 0) return;
 			const plan = planClipTrimToPlayhead(
 				clipRegions,
-				currentTimeMs,
+				snapToFrame(currentTimeMs, frameRate),
 				edge,
 				safeMinDurationMs,
 			);
@@ -274,7 +282,15 @@ export function useTimelineEditorRuntime({
 			// The footage after a start trim moves back to where the clip began.
 			if (edge === "start") onSeek?.(plan.clip.startMs / 1000);
 		},
-		[clipRegions, currentTimeMs, onClipSpanChange, onSeek, safeMinDurationMs, totalMs],
+		[
+			clipRegions,
+			currentTimeMs,
+			frameRate,
+			onClipSpanChange,
+			onSeek,
+			safeMinDurationMs,
+			totalMs,
+		],
 	);
 	const handleTrimStart = useCallback(() => trimClipToPlayhead("start"), [trimClipToPlayhead]);
 	const handleTrimEnd = useCallback(() => trimClipToPlayhead("end"), [trimClipToPlayhead]);
@@ -327,6 +343,8 @@ export function useTimelineEditorRuntime({
 		addKeyframe,
 		handleAddZoom,
 		handleSplitClip,
+		cutToolActive,
+		onCutToolActiveChange,
 		handleTrimStart,
 		handleTrimEnd,
 		handleAddAnnotation: () => handleAddAnnotation(),

@@ -435,7 +435,7 @@ test("HUD source control and Linux source rows have no default gray fill or outl
 		name: "Choose recording source",
 		exact: true,
 	});
-	await expect(source).toContainText("Built-in Display");
+	await expect(source).toHaveAccessibleDescription("Built-in Display");
 	expect(await source.evaluate((node) => getComputedStyle(node).borderWidth)).toBe("0px");
 	await page.mouse.move(1, 1);
 	await expect(source).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");

@@ -16,6 +16,8 @@ import { getTimelineContentMinHeightPx, getTimelineRowsMinHeightPx } from "../..
 import PlaybackCursor from "../playhead/PlaybackCursor";
 import { TimelineCanvasRows } from "./TimelineCanvasRows";
 import type { TimelineCanvasProps } from "./TimelineCanvasTypes";
+import TimelineCutTool from "./TimelineCutTool";
+import TimelineDivisions from "./TimelineDivisions";
 import TimelineRuler from "./TimelineRuler";
 import { useTimelineHover } from "./useTimelineHover";
 export default function TimelineCanvas({
@@ -50,12 +52,15 @@ export default function TimelineCanvas({
 	keyframes = [],
 	sourceAudioTracks = [],
 	getSourceAudioTrackSettingsForClip,
-	showSourceAudioTrack = false,
+	sourceAudioTrackVolumes,
+	onSourceAudioTrackVolumeChange,
 	onTrackCountChange,
 	liveSpanPreviewById,
 	liveHiddenItemIds,
 	isDragging = false,
 	isLoading = false,
+	cutToolActive = false,
+	onCut,
 }: TimelineCanvasProps) {
 	const { setTimelineRef, style, sidebarWidth, direction, range, valueToPixels, pixelsToValue } =
 		useTimelineContext();
@@ -237,10 +242,15 @@ export default function TimelineCanvas({
 			if (isAnnotationTrackRowId(item.rowId)) annotationRowIds.add(item.rowId);
 			if (isAudioTrackRowId(item.rowId)) audioRowIds.add(item.rowId);
 		}
-		const sourceAudioRows = showSourceAudioTrack ? sourceAudioTracks.length : 0;
 		const captionRows = captionsEnabled || items.some((item) => item.rowId === CAPTION_ROW_ID);
-		return 2 + Number(captionRows) + sourceAudioRows + annotationRowIds.size + audioRowIds.size;
-	}, [items, captionsEnabled, showSourceAudioTrack, sourceAudioTracks.length]);
+		return (
+			2 +
+			Number(captionRows) +
+			sourceAudioTracks.length +
+			annotationRowIds.size +
+			audioRowIds.size
+		);
+	}, [items, captionsEnabled, sourceAudioTracks.length]);
 	useEffect(() => {
 		onTrackCountChange?.(timelineRowCount);
 	}, [onTrackCountChange, timelineRowCount]);
@@ -304,6 +314,7 @@ export default function TimelineCanvas({
 			onMouseMove={handleTimelineMouseMove}
 			onMouseLeave={handleTimelineMouseLeave}
 		>
+			<TimelineDivisions videoDurationMs={videoDurationMs} />
 			<TimelineRuler videoDurationMs={videoDurationMs} />
 			<PlaybackCursor
 				clips={clipPresentation}
@@ -314,7 +325,14 @@ export default function TimelineCanvas({
 				keyframes={keyframes}
 				isLoading={isLoading}
 			/>
-			{canShowGhostPlayhead && (
+			{cutToolActive && onCut && (
+				<TimelineCutTool
+					currentTimeMs={currentTimeMs}
+					videoDurationMs={videoDurationMs}
+					onCut={onCut}
+				/>
+			)}
+			{canShowGhostPlayhead && !cutToolActive && (
 				<div
 					data-testid="timeline-ghost-playhead"
 					className="absolute top-0 bottom-0 z-[45] pointer-events-none group-has-[[data-playhead-active]]/timeline:hidden"
@@ -357,7 +375,8 @@ export default function TimelineCanvas({
 					onSelectCaption={onSelectCaption}
 					sourceAudioTracks={sourceAudioTracks}
 					getSourceAudioTrackSettingsForClip={getSourceAudioTrackSettingsForClip}
-					showSourceAudioTrack={showSourceAudioTrack}
+					sourceAudioTrackVolumes={sourceAudioTrackVolumes}
+					onSourceAudioTrackVolumeChange={onSourceAudioTrackVolumeChange}
 					liveSpanPreviewById={liveSpanPreviewById}
 					liveHiddenItemIds={liveHiddenItemIds}
 					direction={direction}

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { MagicWand, MinusIcon, Plus } from "@/components/ui/icons";
 import { useScopedT } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
+import { applySourceAudioTrackVolumes } from "@/lib/exporter/audioProcessorShared";
 import { formatBinding } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { getEmbeddedCaptionSpan, getRegionDisplaySpan } from "../../core/clipPresentation";
@@ -31,6 +32,7 @@ import Row from "../../Row";
 import { AutoZoomNudgeContext } from "../../useAutoZoomNudge";
 import { AudioItemWithWaveform } from "./AudioItemWithWaveform";
 import nudgeStyles from "./AutoZoomNudge.module.css";
+import { SourceTrackVolumeControl } from "./SourceTrackVolumeControl";
 import type { TimelineCanvasRowsProps } from "./TimelineCanvasTypes";
 
 export const TimelineCanvasRows = memo(function TimelineCanvasRows({
@@ -56,7 +58,8 @@ export const TimelineCanvasRows = memo(function TimelineCanvasRows({
 	onSelectCaption,
 	sourceAudioTracks = [],
 	getSourceAudioTrackSettingsForClip,
-	showSourceAudioTrack = false,
+	sourceAudioTrackVolumes,
+	onSourceAudioTrackVolumeChange,
 	liveSpanPreviewById,
 	liveHiddenItemIds,
 	direction,
@@ -385,49 +388,49 @@ export const TimelineCanvasRows = memo(function TimelineCanvasRows({
 					</Item>
 				))}
 			</Row>
-			{showSourceAudioTrack &&
-				sourceAudioTracks.map((track) => (
-					<Row key={track.id} id={`${SOURCE_AUDIO_ROW_ID}-${track.id}`}>
-						{clipItems
-							.filter((item) => item.showSourceAudio)
-							.map((item) => {
-								const settings = getSourceAudioTrackSettingsForClip?.(item.id)?.[
-									track.id
-								] ?? { volume: 1, normalize: false };
-								return (
-									<Item
-										key={`source-audio-${track.id}-${item.id}`}
-										id={`source-audio-${track.id}-${item.id}`}
-										rowId={`${SOURCE_AUDIO_ROW_ID}-${track.id}`}
-										span={liveSpanPreviewById?.[item.id] ?? item.span}
-										disabled
-										isSelected={
-											selectedClipIds?.includes(item.id) ??
-											item.id === selectedClipId
-										}
-										onSelect={() => onSelectClip?.(item.id)}
-										variant="audio"
-										waveformPeaks={track.peaks}
-										waveformSegmentSpan={item.sourceSpan ?? item.span}
-										waveformGain={Math.max(0, Math.min(1, settings.volume))}
-										waveformNormalize={Boolean(settings.normalize)}
-										muted={item.muted}
-									>
-										{track.label}
-									</Item>
-								);
-							})}
-					</Row>
-				))}
+			{sourceAudioTracks.map((track) => (
+				<Row key={track.id} id={`${SOURCE_AUDIO_ROW_ID}-${track.id}`}>
+					{onSourceAudioTrackVolumeChange && (
+						<SourceTrackVolumeControl
+							trackId={track.id}
+							label={track.label}
+							volume={sourceAudioTrackVolumes?.[track.id] ?? 1}
+							onChange={(volume) => onSourceAudioTrackVolumeChange(track.id, volume)}
+						/>
+					)}
+					{clipItems.map((item) => {
+						const settings = applySourceAudioTrackVolumes(
+							getSourceAudioTrackSettingsForClip?.(item.id) ?? {},
+							sourceAudioTrackVolumes,
+						)[track.id] ?? { volume: 1, normalize: false };
+						return (
+							<Item
+								key={`source-audio-${track.id}-${item.id}`}
+								id={`source-audio-${track.id}-${item.id}`}
+								rowId={`${SOURCE_AUDIO_ROW_ID}-${track.id}`}
+								span={liveSpanPreviewById?.[item.id] ?? item.span}
+								disabled
+								isSelected={
+									selectedClipIds?.includes(item.id) ?? item.id === selectedClipId
+								}
+								onSelect={() => onSelectClip?.(item.id)}
+								variant="audio"
+								waveformPeaks={track.peaks}
+								waveformSegmentSpan={item.sourceSpan ?? item.span}
+								waveformGain={settings.volume}
+								waveformNormalize={Boolean(settings.normalize)}
+								muted={item.muted}
+							>
+								{track.label}
+							</Item>
+						);
+					})}
+				</Row>
+			))}
 
 			<Row
 				id={ZOOM_ROW_ID}
-				compact={
-					annotationRows.length +
-						audioRows.length +
-						(showSourceAudioTrack ? sourceAudioTracks.length : 0) >
-					0
-				}
+				compact={annotationRows.length + audioRows.length + sourceAudioTracks.length > 0}
 				isEmpty={zoomItems.length === 0}
 				onMouseEnter={onZoomRowMouseEnter}
 				onMouseMove={onZoomRowMouseMove}

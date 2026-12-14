@@ -150,10 +150,10 @@ test("recorder countdown and native source selection keep the HUD responsive", a
 		page.getByRole("button", { name: "Countdown delay", exact: true }),
 	).toHaveAccessibleDescription("5 seconds");
 	const source = page.getByRole("button", { name: "Choose recording source", exact: true });
-	await expect(source).toContainText("Built-in Display");
+	await expect(source).toHaveAccessibleDescription("Built-in Display");
 	await source.click();
 	await expect(page.locator("html")).toHaveAttribute("data-picker-calls", "1");
-	await expect(source).toContainText("Selected window");
+	await expect(source).toHaveAccessibleDescription("Selected window");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
 	await page.getByRole("button", { name: "Home", exact: true }).click();

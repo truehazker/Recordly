@@ -1,18 +1,11 @@
 import type { Range } from "dnd-timeline";
-import {
-	type RefObject,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-	type WheelEvent,
-} from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	createInitialRange,
 	normalizeWheelDeltaToPixels,
 	resizeTimelineRange,
 	scaleTimelineRange,
+	zoomTimelineRangeAt,
 } from "../core/time";
 
 interface UseTimelineRangeParams {
@@ -23,39 +16,42 @@ interface UseTimelineRangeParams {
 	onZoomPositionChange?: (position: number | null) => void;
 }
 
-export interface TimelineWheelPanDeltaInput {
+export interface TimelineWheelInput {
 	deltaX: number;
 	deltaY: number;
 	deltaMode: number;
 	shiftKey?: boolean;
 	ctrlKey?: boolean;
 	metaKey?: boolean;
-	canScrollVertically?: boolean;
+	altKey?: boolean;
 }
 
-export function resolveTimelineWheelPanDeltaPx({
+export type TimelineWheelAction = { type: "pan" | "zoom"; deltaPx: number } | null;
+
+/** Vertical scrolling zooms and sideways scrolling pans; Shift turns vertical into a pan. */
+export function resolveTimelineWheelAction({
 	deltaX,
 	deltaY,
 	deltaMode,
 	shiftKey = false,
 	ctrlKey = false,
 	metaKey = false,
-	canScrollVertically = true,
-}: TimelineWheelPanDeltaInput) {
-	if ((ctrlKey || metaKey) && !shiftKey) {
-		return 0;
+	altKey = false,
+}: TimelineWheelInput): TimelineWheelAction {
+	// Pinch and Cmd/Ctrl-scroll zoom inside dnd-timeline; Option keeps the lanes' own scrolling.
+	if (((ctrlKey || metaKey) && !shiftKey) || altKey) return null;
+	if (Math.abs(deltaX) > Math.abs(deltaY)) {
+		return { type: "pan", deltaPx: normalizeWheelDeltaToPixels(deltaX, deltaMode) };
 	}
-
-	if (Math.abs(deltaX) > 0) {
-		return normalizeWheelDeltaToPixels(deltaX, deltaMode);
-	}
-
-	if ((shiftKey || !canScrollVertically) && Math.abs(deltaY) > 0) {
-		return normalizeWheelDeltaToPixels(deltaY, deltaMode);
-	}
-
-	return 0;
+	if (deltaY === 0) return null;
+	return {
+		type: shiftKey ? "pan" : "zoom",
+		deltaPx: normalizeWheelDeltaToPixels(deltaY, deltaMode),
+	};
 }
+
+// One 100px mouse-wheel notch changes the visible span by about 22%.
+const WHEEL_ZOOM_PER_PIXEL = 0.002;
 
 export function useTimelineRange({
 	totalMs,
@@ -123,46 +119,58 @@ export function useTimelineRange({
 	);
 
 	const handleTimelineWheel = useCallback(
-		(event: WheelEvent<HTMLDivElement>) => {
-			if (((event.ctrlKey || event.metaKey) && !event.shiftKey) || totalMs <= 0) {
-				return;
-			}
-
+		(event: WheelEvent) => {
+			const action = resolveTimelineWheelAction(event);
 			const container = timelineContainerRef.current;
-			const horizontalDeltaPx = resolveTimelineWheelPanDeltaPx({
-				deltaX: event.deltaX,
-				deltaY: event.deltaY,
-				deltaMode: event.deltaMode,
-				shiftKey: event.shiftKey,
-				ctrlKey: event.ctrlKey,
-				metaKey: event.metaKey,
-				canScrollVertically: container
-					? container.scrollHeight > container.clientHeight + 1
-					: true,
-			});
-
-			if (horizontalDeltaPx === 0) {
-				return;
-			}
-
-			const containerWidth = container?.clientWidth ?? 0;
-			const visibleRangeMs = clampedRange.end - clampedRange.start;
-			if (containerWidth <= 0 || visibleRangeMs <= 0) {
-				return;
-			}
-
+			if (!action || !container || totalMs <= 0) return;
+			const style = getComputedStyle(container);
+			const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+			const contentWidth =
+				container.clientWidth - paddingLeft - (Number.parseFloat(style.paddingRight) || 0);
+			if (contentWidth <= 0) return;
 			event.preventDefault();
-			const deltaMs = (horizontalDeltaPx / containerWidth) * visibleRangeMs;
-			panTimelineRange(deltaMs);
+			if (action.type === "zoom") {
+				const anchorFraction =
+					(event.clientX - container.getBoundingClientRect().left - paddingLeft) /
+					contentWidth;
+				const factor = Math.exp(action.deltaPx * WHEEL_ZOOM_PER_PIXEL);
+				setRange((previous) =>
+					zoomTimelineRangeAt(
+						scaleTimelineRange(previous, totalMs, minimumSpanMs, 1),
+						totalMs,
+						minimumSpanMs,
+						factor,
+						anchorFraction,
+					),
+				);
+				return;
+			}
+			panTimelineRange(
+				(action.deltaPx / contentWidth) * (clampedRange.end - clampedRange.start),
+			);
 		},
-		[clampedRange.end, clampedRange.start, panTimelineRange, timelineContainerRef, totalMs],
+		[
+			clampedRange.end,
+			clampedRange.start,
+			minimumSpanMs,
+			panTimelineRange,
+			timelineContainerRef,
+			totalMs,
+		],
 	);
+
+	// React registers wheel listeners as passive, which would ignore preventDefault.
+	useEffect(() => {
+		const container = timelineContainerRef.current;
+		if (!container) return;
+		container.addEventListener("wheel", handleTimelineWheel, { passive: false });
+		return () => container.removeEventListener("wheel", handleTimelineWheel);
+	}, [handleTimelineWheel, timelineContainerRef]);
 
 	return {
 		range,
 		setRange,
 		clampedRange,
-		handleTimelineWheel,
 		setZoomPosition,
 	};
 }

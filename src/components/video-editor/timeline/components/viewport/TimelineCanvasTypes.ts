@@ -1,6 +1,7 @@
 import { type MouseEventHandler, type RefObject } from "react";
 import type {
 	SourceAudioTrackSettings,
+	SourceAudioTrackVolumes,
 	SourceAudioTrackWithPeaks,
 } from "@/components/video-editor/audio/audioTypes";
 import type { TimelineRenderItem } from "../../core/timelineTypes";
@@ -37,7 +38,11 @@ export interface TimelineCanvasProps {
 	keyframes?: { id: string; time: number }[];
 	sourceAudioTracks?: SourceAudioTrackWithPeaks[];
 	getSourceAudioTrackSettingsForClip?: (clipId: string | null) => SourceAudioTrackSettings;
-	showSourceAudioTrack?: boolean;
+	sourceAudioTrackVolumes?: SourceAudioTrackVolumes;
+	onSourceAudioTrackVolumeChange?: (trackId: string, volume: number) => void;
+	/** While on, a click in the lanes cuts the clip there instead of seeking or selecting. */
+	cutToolActive?: boolean;
+	onCut?: (timeMs: number) => void;
 	onTrackCountChange?: (count: number) => void;
 	liveSpanPreviewById?: Record<string, { start: number; end: number }>;
 	liveHiddenItemIds?: string[];
@@ -68,7 +73,8 @@ export interface TimelineCanvasRowsProps {
 	onSelectCaption?: (id: string | null) => void;
 	sourceAudioTracks?: SourceAudioTrackWithPeaks[];
 	getSourceAudioTrackSettingsForClip?: (clipId: string | null) => SourceAudioTrackSettings;
-	showSourceAudioTrack?: boolean;
+	sourceAudioTrackVolumes?: SourceAudioTrackVolumes;
+	onSourceAudioTrackVolumeChange?: (trackId: string, volume: number) => void;
 	liveSpanPreviewById?: Record<string, { start: number; end: number }>;
 	liveHiddenItemIds?: string[];
 	direction: string;

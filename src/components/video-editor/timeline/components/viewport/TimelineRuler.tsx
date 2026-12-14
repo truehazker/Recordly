@@ -1,17 +1,19 @@
 import { useTimelineContext } from "dnd-timeline";
 import { CLIP_SEAM_GAP_PX, getPlayheadDisplayTime } from "../../core/clipPresentation";
 import { useTimelinePresentation } from "../../core/TimelinePresentation";
-import { calculateAxisScale, formatTimeLabel } from "../../core/time";
+import { calculateAxisScale } from "../../core/time";
+import { formatTimecode, useTimelineFrameRate } from "../../core/timecode";
 import { TIMELINE_AXIS_HEIGHT_PX } from "../../timelineLayout";
 
 export default function TimelineRuler({ videoDurationMs }: { videoDurationMs: number }) {
 	const { direction, range, sidebarWidth, valueToPixels, pixelsToValue } = useTimelineContext();
 	const { clips } = useTimelinePresentation();
+	const fps = useTimelineFrameRate();
 	const sideProperty = direction === "rtl" ? "right" : "left";
 	const inlinePadding = "var(--timeline-inline-padding, 0px)";
 	const visibleMs = range.end - range.start;
 	const widthPx = valueToPixels(visibleMs);
-	const { intervalMs } = calculateAxisScale(visibleMs, widthPx);
+	const { intervalMs } = calculateAxisScale(visibleMs, widthPx, fps);
 	// A nearby tick can move into view when the adjoining clip is inset at a seam.
 	const seamInsetMs = clips.length > 1 ? pixelsToValue(CLIP_SEAM_GAP_PX / 2) : 0;
 	const firstTick = Math.ceil(Math.max(0, range.start - seamInsetMs) / intervalMs);
@@ -30,7 +32,7 @@ export default function TimelineRuler({ videoDurationMs }: { videoDurationMs: nu
 				const timeMs = (firstTick + index) * intervalMs;
 				const offsetPx = valueToPixels(getPlayheadDisplayTime(timeMs, clips) - range.start);
 				if (offsetPx < 0 || offsetPx > widthPx) return null;
-				const label = formatTimeLabel(timeMs, intervalMs);
+				const label = formatTimecode(timeMs, fps);
 				// Translate percentages measure the label's own width, including punctuation.
 				const labelShift = `clamp(calc(-${offsetPx}px - ${inlinePadding}), -50%, calc(${widthPx - offsetPx}px + ${inlinePadding} - 100%))`;
 				const labelTranslate =

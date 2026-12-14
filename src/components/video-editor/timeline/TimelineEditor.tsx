@@ -1,17 +1,16 @@
 import type { Span } from "dnd-timeline";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { SpeakerHigh, Trash } from "@/components/ui/icons";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Trash } from "@/components/ui/icons";
 import type {
 	SourceAudioTrackMeta,
 	SourceAudioTrackSettings,
+	SourceAudioTrackVolumes,
 } from "@/components/video-editor/audio/audioTypes";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
 import { selectClipRange } from "../clipMerge";
 import { TimelineLoadingSkeleton } from "../layout/TimelineLoadingSkeleton";
-import { SliderControl } from "../SliderControl";
 import type {
 	AnnotationRegion,
 	AudioRegion,
@@ -28,6 +27,7 @@ import KeyframeMarkers from "./components/markers/KeyframeMarkers";
 import TimelineCanvas from "./components/viewport/TimelineCanvas";
 import TimelineWrapper from "./components/wrapper/TimelineWrapper";
 import { calculateTimelineScale } from "./core/time";
+import { useTimelineFrameRate } from "./core/timecode";
 import type { ClipSequenceSpan } from "./core/timelineTypes";
 import type { ZoomPresentationOptions } from "./core/zoomPresentation";
 import { useTimelineEditorRuntime } from "./hooks/useTimelineEditorRuntime";
@@ -57,6 +57,8 @@ export interface TimelineEditorProps {
 	onTrimSpanChange?: (id: string, span: Span) => void;
 	clipRegions?: ClipRegion[];
 	onClipSplit?: (splitMs: number) => void;
+	cutToolActive?: boolean;
+	onCutToolActiveChange?: (active: boolean) => void;
 	onClipMerge?: (ids: string[]) => void;
 	canMergeClips?: (ids: string[]) => boolean;
 	onClipSpanChange?: (id: string, span: ClipSequenceSpan) => void;
@@ -93,14 +95,13 @@ export interface TimelineEditorProps {
 	videoPath?: string | null;
 	videoSourcePath?: string | null;
 	cursorTelemetrySourcePath?: string | null;
-	showSourceAudioTrack?: boolean;
 	onTrackCountChange?: (count: number) => void;
 	onTimelineZoomPositionChange?: (position: number | null) => void;
 	sourceAudioResourceVersion?: number;
 	onSourceAudioAvailabilityChange?: (available: boolean) => void;
-	sourceAudioTrackSettings?: SourceAudioTrackSettings;
 	getSourceAudioTrackSettingsForClip?: (clipId: string | null) => SourceAudioTrackSettings;
-	onSelectedClipSourceAudioTrackVolumeChange?: (trackId: string, volume: number) => void;
+	sourceAudioTrackVolumes?: SourceAudioTrackVolumes;
+	onSourceAudioTrackVolumeChange?: (trackId: string, volume: number) => void;
 	onSourceAudioTracksMetaChange?: (tracks: SourceAudioTrackMeta) => void;
 }
 
@@ -148,6 +149,8 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onClipMerge,
 			canMergeClips,
 			onClipSplit,
+			cutToolActive = false,
+			onCutToolActiveChange,
 			onClipSpanChange,
 			onClipDelete,
 			selectedClipId,
@@ -177,14 +180,13 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			videoPath,
 			videoSourcePath,
 			cursorTelemetrySourcePath,
-			showSourceAudioTrack = false,
 			onTrackCountChange,
 			onTimelineZoomPositionChange,
 			sourceAudioResourceVersion = 0,
 			onSourceAudioAvailabilityChange,
-			sourceAudioTrackSettings = {},
 			getSourceAudioTrackSettingsForClip,
-			onSelectedClipSourceAudioTrackVolumeChange,
+			sourceAudioTrackVolumes,
+			onSourceAudioTrackVolumeChange,
 			onSourceAudioTracksMetaChange,
 		},
 		ref,
@@ -230,7 +232,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 
 		const timelineContainerRef = useRef<HTMLDivElement>(null);
 		const isTimelineFocusedRef = useRef(false);
-		const { setRange, clampedRange, handleTimelineWheel, setZoomPosition } = useTimelineRange({
+		const { setRange, clampedRange, setZoomPosition } = useTimelineRange({
 			totalMs,
 			minimumSpanMs: timelineScale.minVisibleRangeMs,
 			sourceKey: videoSourcePath ?? videoPath,
@@ -288,6 +290,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			return { previewSpans, hiddenZoomIds };
 		}, [clipRegions, liveSpanPreviewById, zoomRegions]);
 		const { shortcuts: keyShortcuts, isMac } = useShortcuts();
+		const frameRate = useTimelineFrameRate();
 		const { sourceAudioTracks, sourceAudioLoading, micSidecarLoading, systemSidecarLoading } =
 			useTimelineSourceAudioTracks({
 				videoPath,
@@ -378,6 +381,8 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onTrimSpanChange,
 			clipRegions,
 			onClipSplit,
+			cutToolActive,
+			onCutToolActiveChange,
 			onSeek,
 			onClipSpanChange,
 			onClipDelete,
@@ -405,6 +410,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onSelectCaption,
 			isMac,
 			keyShortcuts,
+			frameRate,
 			isTimelineFocusedRef,
 			setTimelineZoomPosition: setZoomPosition,
 		});
@@ -460,55 +466,8 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			return <TimelineLoadingSkeleton />;
 		}
 
-		const showSourceVolume =
-			selectedClipIds.length === 1 &&
-			sourceAudioTracks.length > 0 &&
-			clipRegions.some((clip) => clip.id === selectedClipId && clip.showSourceAudio);
-		const sourceVolumeLabel = t("settings.audio.sourceTracksTitle");
 		return (
 			<div className="relative flex-1 min-h-0 flex flex-col bg-transparent overflow-hidden">
-				{showSourceVolume && onSelectedClipSourceAudioTrackVolumeChange && (
-					<div className="ml-3 flex w-fit shrink-0 items-center">
-						<Popover>
-							<PopoverTrigger asChild>
-								<Button
-									variant="ghost"
-									size="sm"
-									isIconOnly
-									title={sourceVolumeLabel}
-								>
-									<SpeakerHigh aria-hidden="true" />
-								</Button>
-							</PopoverTrigger>
-							<PopoverContent
-								side="top"
-								align="start"
-								className="w-56"
-								aria-label={sourceVolumeLabel}
-							>
-								{sourceAudioTracks.map(({ id, label }) => (
-									<SliderControl
-										key={id}
-										label={label}
-										min={0}
-										max={100}
-										step={1}
-										value={Math.round(
-											(sourceAudioTrackSettings[id]?.volume ?? 1) * 100,
-										)}
-										onChange={(value) =>
-											onSelectedClipSourceAudioTrackVolumeChange(
-												id,
-												value / 100,
-											)
-										}
-										formatValue={(value) => `${value}%`}
-									/>
-								))}
-							</PopoverContent>
-						</Popover>
-					</div>
-				)}
 				{pickedZoomCount === 0 && selectedClipIds.length > 1 && onClipMerge && (
 					<div className="absolute right-3 top-1 z-30 flex items-center gap-2 rounded-lg bg-editor-surface/95 px-2 py-1 text-xs text-muted-foreground">
 						<span>
@@ -581,7 +540,6 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 						setSelectAllBlocksActive(false);
 						setSelectedZoomIds([]);
 					}}
-					onWheel={handleTimelineWheel}
 				>
 					<TimelineWrapper
 						zoomPresentationOptions={zoomPresentationOptions}
@@ -630,6 +588,8 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 							videoDurationMs={totalMs}
 							currentTimeMs={currentTimeMs}
 							onSeek={onSeek}
+							cutToolActive={cutToolActive}
+							onCut={onClipSplit}
 							onApplyAutoZooms={
 								onZoomSuggested && autoZoomTelemetry.length >= 2
 									? handleSuggestZooms
@@ -660,7 +620,8 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 							keyframes={keyframes}
 							sourceAudioTracks={sourceAudioTracks}
 							getSourceAudioTrackSettingsForClip={getSourceAudioTrackSettingsForClip}
-							showSourceAudioTrack={showSourceAudioTrack}
+							sourceAudioTrackVolumes={sourceAudioTrackVolumes}
+							onSourceAudioTrackVolumeChange={onSourceAudioTrackVolumeChange}
 							onTrackCountChange={onTrackCountChange}
 							liveSpanPreviewById={liveZoomPreview.previewSpans}
 							liveHiddenItemIds={Array.from(liveZoomPreview.hiddenZoomIds)}

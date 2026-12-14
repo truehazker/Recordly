@@ -20,14 +20,19 @@ test("zoom follows the pointer forward and backward without accumulating preview
 	const y = original.y + original.height / 2;
 	await page.mouse.move(x, y);
 	await page.mouse.down();
+	// Blocks move in whole frames (30 fps), so they trail the pointer by at most half a frame.
+	const frameMs = 1000 / 30;
+	const halfFramePx = ((frameMs / 6000) * row.width) / 2;
 	for (const offset of [60, 120, 240, 180, 90]) {
 		await page.mouse.move(x + offset, y, { steps: 12 });
 		await expect
-			.poll(async () => (await zoom.boundingBox())!.x)
-			.toBeCloseTo(original.x + offset, 0);
+			.poll(async () => Math.abs((await zoom.boundingBox())!.x - (original.x + offset)))
+			.toBeLessThanOrEqual(halfFramePx + 0.5);
 	}
 	await page.mouse.up();
-	const expectedStart = Math.round(start + (90 / row.width) * 6000);
+	const expectedStart = Math.round(
+		Math.round((start + (90 / row.width) * 6000) / frameMs) * frameMs,
+	);
 	await expect(zoom).toHaveAttribute("data-start-ms", String(expectedStart));
 	expect(Number(await zoom.getAttribute("data-stored-end-ms")) - expectedStart).toBe(duration);
 	await page.keyboard.press("Meta+z");
@@ -43,10 +48,14 @@ test("zoom follows the pointer forward and backward without accumulating preview
 	await page.mouse.move(x, y);
 	await page.mouse.down();
 	await page.mouse.move(x + 120, y + 15, { steps: 12 });
-	await expect.poll(async () => (await zoom.boundingBox())!.x).toBeCloseTo(original.x + 120, 0);
+	await expect
+		.poll(async () => Math.abs((await zoom.boundingBox())!.x - (original.x + 120)))
+		.toBeLessThanOrEqual(halfFramePx + 0.5);
 	await expect.poll(async () => (await zoom.boundingBox())!.y).toBeCloseTo(original.y + 15, 0);
 	await page.mouse.up();
-	const repeatedStart = Math.round(start + (120 / row.width) * 6000);
+	const repeatedStart = Math.round(
+		Math.round((start + (120 / row.width) * 6000) / frameMs) * frameMs,
+	);
 	await expect(zoom).toHaveAttribute("data-start-ms", String(repeatedStart));
 	expect(Number(await zoom.getAttribute("data-stored-end-ms")) - repeatedStart).toBe(duration);
 });

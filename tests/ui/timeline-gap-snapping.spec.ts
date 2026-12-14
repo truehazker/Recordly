@@ -6,11 +6,16 @@ async function prepare(page: Page) {
 	await page.goto("/?windowType=editor");
 	const clips = page.locator('[data-variant="clip"]');
 	await expect(clips.first()).toHaveAttribute("data-end-ms", "6000", { timeout: 20000 });
-	await expect(clips.first().locator("img").first()).toBeVisible({ timeout: 20000 });
+	await expect(clips.first().locator("[data-source-ms][data-loaded]").first()).toBeVisible({
+		timeout: 20000,
+	});
 	await expect(page.getByLabel("Loading preview")).toHaveCount(0);
 	const row = (await page.locator('[data-timeline-row="row-clip"]').boundingBox())!;
 	await page.mouse.click(row.x + row.width / 2, row.y - 8);
-	await expect(page.getByTestId("playhead-cap")).toHaveAttribute("aria-label", "Playhead 3.0s");
+	await expect(page.getByTestId("playhead-cap")).toHaveAttribute(
+		"aria-label",
+		"Playhead 00:00:03:00",
+	);
 	await page.getByRole("button", { name: /^Split Clip \(/ }).click();
 	await expect(clips).toHaveCount(2);
 	return { clips, row };
@@ -31,7 +36,7 @@ test("the timeline ruler aligns its timestamp with the playhead at a clip split"
 	const line = page.getByTestId("timeline-playhead").locator(":scope > div");
 	const tick = page
 		.getByTestId("timeline-ruler")
-		.getByText("0:03", { exact: true })
+		.getByText("00:00:03:00", { exact: true })
 		.locator("..")
 		.locator("..")
 		.locator(":scope > span");

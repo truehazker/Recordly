@@ -39,46 +39,48 @@ test("preview skip buttons visit zooms, clip boundaries, and markers in timeline
 	const clips = page.locator('[data-variant="clip"]');
 	const video = page.locator('video[aria-hidden="true"]');
 	await expect(page.locator("[data-preview-overlay]")).toBeVisible({ timeout: 45000 });
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 0.0s", { timeout: 20000 });
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:00:00", {
+		timeout: 20000,
+	});
 	await expect(clips).toHaveCount(2);
 
 	await forward.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 1.0s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:01:00");
 	await forward.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 2.5s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:02:15");
 	await expect
 		.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime))
 		.toBeCloseTo(0.2, 1);
 	await forward.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 6.0s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:06:00");
 	await back.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 2.5s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:02:15");
 	await back.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 1.0s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:01:00");
 	await back.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 0.0s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:00:00");
 
 	await forward.click();
 	await forward.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 2.5s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:02:15");
 	await back.click({ modifiers: ["Shift"] });
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 0.0s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:00:00");
 
 	await forward.click();
 	await forward.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 2.5s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:02:15");
 	await back.press("Home");
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 0.0s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:00:00");
 
 	const secondClip = (await clips.nth(1).locator(".timeline-block").boundingBox())!;
 	const row = (await page.locator('[data-timeline-row="row-clip"]').boundingBox())!;
 	await page.mouse.click(secondClip.x + secondClip.width / 2, row.y - 8);
-	await expect(playhead).toHaveAttribute("aria-label", /^Playhead 4\.[23]s$/);
+	await expect(playhead).toHaveAttribute("aria-label", /^Playhead 00:00:04:(0[5-9]|10)$/);
 	const markerPosition = (await playhead.getAttribute("aria-label"))!;
 	await page.keyboard.press("f");
 	await expect(page.getByTitle(/^Keyframe @ /)).toHaveCount(1);
 	await back.click();
-	await expect(playhead).toHaveAttribute("aria-label", "Playhead 2.5s");
+	await expect(playhead).toHaveAttribute("aria-label", "Playhead 00:00:02:15");
 	await forward.click();
 	await expect(playhead).toHaveAttribute("aria-label", markerPosition);
 });

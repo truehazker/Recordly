@@ -345,7 +345,7 @@ describe("clip timeline playback", () => {
 		playback.seek(1);
 		onTime.mockClear();
 		onSourceSeek.mockClear();
-		clips[0] = { ...clips[0], muted: true, showSourceAudio: true };
+		clips[0] = { ...clips[0], muted: true };
 		playback.refresh();
 		expect(video.currentTime).toBe(3);
 		expect(onSourceSeek).not.toHaveBeenCalled();

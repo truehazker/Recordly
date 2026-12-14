@@ -44,7 +44,6 @@ export function planClipMerge(
 			first.speed <= 0 ||
 			clip.speed !== first.speed ||
 			Boolean(clip.muted) !== Boolean(first.muted) ||
-			Boolean(clip.showSourceAudio) !== Boolean(first.showSourceAudio) ||
 			clip.sourceMinMs !== first.sourceMinMs ||
 			clip.sourceMaxMs !== first.sourceMaxMs ||
 			Math.abs(

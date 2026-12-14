@@ -163,7 +163,6 @@ describe("planClipSplit", () => {
 			endMs: 60_000,
 			speed: 2,
 			muted: true,
-			showSourceAudio: true,
 		};
 		const plan = planClipSplit({
 			clipRegions: [clip],
@@ -172,7 +171,7 @@ describe("planClipSplit", () => {
 		});
 
 		for (const half of [plan?.left, plan?.right]) {
-			expect(half).toMatchObject({ speed: 2, muted: true, showSourceAudio: true });
+			expect(half).toMatchObject({ speed: 2, muted: true });
 		}
 		expect(plan?.left.id).not.toBe(plan?.right.id);
 	});
