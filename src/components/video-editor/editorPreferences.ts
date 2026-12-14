@@ -422,15 +422,22 @@ function normalizeEditorControls(
 		cursorIdleHide: normalized.cursorIdleHide,
 		borderRadius: normalized.borderRadius,
 		padding: normalized.padding,
-		webcam: {
-			...normalized.webcam,
-			shape:
-				sanitizedRaw.webcam?.shape == null
-					? fallback.webcam.shape
-					: normalized.webcam.shape,
-		},
+		// Projects without a saved shape are legacy squircles; preferences use the fallback.
+		webcam: hasSavedWebcamShape(sanitizedRaw.webcam)
+			? normalized.webcam
+			: {
+					...normalized.webcam,
+					roundness: fallback.webcam.roundness,
+					cornerSmoothing: fallback.webcam.cornerSmoothing,
+				},
 		aspectRatio: normalized.aspectRatio,
 	};
+}
+
+function hasSavedWebcamShape(webcam: unknown): boolean {
+	if (!webcam || typeof webcam !== "object") return false;
+	const saved = webcam as { shape?: unknown; cornerSmoothing?: unknown };
+	return saved.shape != null || saved.cornerSmoothing != null;
 }
 
 export function normalizeEditorPreferences(

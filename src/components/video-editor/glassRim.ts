@@ -1,5 +1,8 @@
-import type { WebcamShape } from "./types";
-import { getWebcamShapeSvgPath, traceWebcamShapeOnCanvas } from "./webcamShapePath";
+import {
+	getWebcamShapeSvgPath,
+	traceWebcamShapeOnCanvas,
+	type WebcamContour,
+} from "./webcamShapePath";
 
 /** The wallpaper tiles' translucent outline; image refraction is a separate effect. */
 export const GLASS_RIM_COLOR = "rgb(255 255 255 / 26%)";
@@ -11,14 +14,7 @@ export function getWebcamGlassRimWidth(width: number, height: number): number {
 	return Number.isFinite(size) ? (Math.max(0, size) / 300) * WEBCAM_GLASS_RIM_WIDTH : 0;
 }
 
-interface WebcamGlassContour {
-	x?: number;
-	y?: number;
-	width: number;
-	height: number;
-	radius: number;
-	shape?: WebcamShape;
-}
+type WebcamGlassContour = Omit<WebcamContour, "x" | "y"> & Partial<Pick<WebcamContour, "x" | "y">>;
 
 export function getWebcamGlassRimPath(contour: WebcamGlassContour): string {
 	return getWebcamShapeSvgPath({ x: 0, y: 0, ...contour });

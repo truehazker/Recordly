@@ -17,7 +17,11 @@ test("opening Camera settings requests access once instead of prompting from the
 		window.electronAPI.getEditorMode = async () => false;
 		window.electronAPI.getMediaPermissionStatus = async () => {
 			document.documentElement.dataset.cameraChecked = "true";
-			return { success: true, microphone: "granted", camera: granted ? "granted" : "not-determined" };
+			return {
+				success: true,
+				microphone: "granted",
+				camera: granted ? "granted" : "not-determined",
+			};
 		};
 		window.electronAPI.requestMediaPermission = async (device) => {
 			document.documentElement.dataset.cameraPermissionRequests = String(
@@ -127,7 +131,9 @@ test("editor mode never opens the camera and releases an active recorder preview
 	await installDesktopBridge(page);
 	await installDesktopBridgeOverrides(page, () => {
 		window.electronAPI.getMediaPermissionStatus = async () => ({
-			success: true, microphone: "granted", camera: "granted",
+			success: true,
+			microphone: "granted",
+			camera: "granted",
 		});
 		let visible: ((value: boolean) => void) | undefined;
 		window.electronAPI.getRecordingPreferences = async () => ({
@@ -167,10 +173,10 @@ test("editor mode never opens the camera and releases an active recorder preview
 	expect(await page.locator("html").getAttribute("data-camera-requests")).toBeNull();
 	await page.evaluate(() => window.dispatchEvent(new Event("test-leave-editor")));
 	await expect(page.locator("html")).toHaveAttribute("data-camera-requests", "1");
-	// The floating HUD preview is circular; editor mode still controls camera ownership.
-	await expect(page.locator("[data-floating-webcam-preview] video")).toHaveCSS(
+	// The default floating preview is a full-round square; editor mode still controls camera ownership.
+	await expect(page.locator("[data-floating-webcam-preview] video").locator("..")).toHaveCSS(
 		"clip-path",
-		/^circle\(50%(?: at 50% 50%)?\)$/,
+		"inset(0px round 115px)",
 	);
 	await page.evaluate(() => window.dispatchEvent(new Event("test-enter-editor")));
 	await expect(page.locator("html")).toHaveAttribute("data-camera-stopped", "true");
@@ -182,7 +188,9 @@ test("camera options preview preserves saved squircle rounding", async ({ page }
 	await installDesktopBridge(page);
 	await installDesktopBridgeOverrides(page, () => {
 		window.electronAPI.getMediaPermissionStatus = async () => ({
-			success: true, microphone: "granted", camera: "granted",
+			success: true,
+			microphone: "granted",
+			camera: "granted",
 		});
 		const getAppSetting = window.electronAPI.getAppSetting;
 		window.electronAPI.getAppSetting = (key) =>
@@ -236,7 +244,9 @@ test("camera options preview preserves saved squircle rounding", async ({ page }
 	expect(await page.locator("html").getAttribute("data-shape-camera-requests")).toBeNull();
 	await page.getByRole("button", { name: "Camera settings", exact: true }).click();
 	await expect(page.locator("[data-floating-webcam-preview]")).toHaveCount(0);
-	const camera = page.getByRole("dialog", { name: "Camera settings", exact: true }).locator("video");
+	const camera = page
+		.getByRole("dialog", { name: "Camera settings", exact: true })
+		.locator("video");
 	await expect(camera).toBeVisible();
 	await expect(page.locator("html")).toHaveAttribute("data-shape-camera-requests", "1");
 	await expect
@@ -247,7 +257,13 @@ test("camera options preview preserves saved squircle rounding", async ({ page }
 			),
 		)
 		.toBe(true);
-	const savedClipPath = getWebcamClipPath(69, 96, 96, "squircle");
+	// A legacy squircle keeps its saved roundness and its exponent of 2.4.
+	const savedClipPath = getWebcamClipPath({
+		width: 96,
+		height: 96,
+		roundness: 69,
+		cornerSmoothing: 26,
+	});
 	await expect
 		.poll(() =>
 			camera.evaluate((node, clipPath) => {

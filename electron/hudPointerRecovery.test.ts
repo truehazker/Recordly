@@ -10,7 +10,9 @@ it("leaves the webcam's transparent corners click-through while recovering its c
 	const stop = startHudPointerRecovery({
 		canRecover: () => true,
 		getCursor: () => cursor,
-		getBounds: () => [{ left: 300, top: 500, right: 500, bottom: 700, shape: "ellipse" }],
+		getBounds: () => [
+			{ left: 300, top: 500, right: 500, bottom: 700, corner: { radius: 100, exponent: 2 } },
+		],
 		recover,
 	});
 	await vi.advanceTimersByTimeAsync(50);

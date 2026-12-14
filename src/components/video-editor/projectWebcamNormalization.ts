@@ -12,19 +12,53 @@ import {
 	DEFAULT_WEBCAM_SIZE,
 	DEFAULT_WEBCAM_TIME_OFFSET_MS,
 	WEBCAM_ROUNDNESS_VERSION,
+	WEBCAM_SHAPE_PRESETS,
 	type WebcamOverlaySettings,
+	type WebcamShapeGeometry,
 } from "./types";
-import { normalizeWebcamCropRegion } from "./webcamOverlay";
+import { isWebcamCorner, normalizeWebcamCropRegion } from "./webcamOverlay";
+
+// Saves before corner smoothing drew squircles with superellipse exponent 2.4.
+const LEGACY_SQUIRCLE_CORNER_SMOOTHING = 26;
+
+/** Saves before corner smoothing stored a shape name; keep how they looked. */
+function normalizeWebcamShapeGeometry(
+	webcam: Partial<WebcamOverlaySettings> & { shape?: unknown },
+	hasSavedWebcam: boolean,
+	width: number,
+	height: number,
+): WebcamShapeGeometry {
+	const roundness =
+		webcam.roundnessVersion === WEBCAM_ROUNDNESS_VERSION && isFiniteNumber(webcam.roundness)
+			? clamp(webcam.roundness, 0, 100)
+			: DEFAULT_WEBCAM_ROUNDNESS;
+	if (isFiniteNumber(webcam.cornerSmoothing))
+		return { width, height, roundness, cornerSmoothing: clamp(webcam.cornerSmoothing, 0, 100) };
+	if (!hasSavedWebcam || webcam.shape === "circle")
+		return { ...WEBCAM_SHAPE_PRESETS.circle, width, height: width };
+	if (webcam.shape === "rectangle") return { width, height, roundness, cornerSmoothing: 0 };
+	return { width, height, roundness, cornerSmoothing: LEGACY_SQUIRCLE_CORNER_SMOOTHING };
+}
 
 export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): WebcamOverlaySettings {
-	const webcam: Partial<WebcamOverlaySettings> =
+	const webcam: Partial<WebcamOverlaySettings> & { shape?: unknown } =
 		editor.webcam && typeof editor.webcam === "object" ? editor.webcam : {};
 
 	const webcamSourcePath = typeof webcam.sourcePath === "string" ? webcam.sourcePath : null;
-	const shape =
-		webcam.shape === "circle" || webcam.shape === "squircle" || webcam.shape === "rectangle"
-			? webcam.shape
-			: undefined;
+	const geometry = normalizeWebcamShapeGeometry(
+		webcam,
+		Boolean(editor.webcam),
+		isFiniteNumber(webcam.width)
+			? clamp(webcam.width, 10, 100)
+			: isFiniteNumber(webcam.size)
+				? clamp(webcam.size, 10, 100)
+				: DEFAULT_WEBCAM_SIZE,
+		isFiniteNumber(webcam.height)
+			? clamp(webcam.height, 10, 100)
+			: isFiniteNumber(webcam.size)
+				? clamp(webcam.size, 10, 100)
+				: DEFAULT_WEBCAM_SIZE,
+	);
 
 	const legacyZoomScaleEffect = isFiniteNumber(
 		(webcam as Partial<{ zoomScaleEffect: number }>).zoomScaleEffect,
@@ -33,7 +67,6 @@ export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): Web
 		: null;
 	return {
 		previewFrame: webcam.previewFrame === "standard" ? "standard" : "soft-blur",
-		shape: shape ?? (editor.webcam ? "squircle" : DEFAULT_WEBCAM_OVERLAY.shape),
 		visibleRanges: Array.isArray(webcam.visibleRanges)
 			? webcam.visibleRanges
 					.filter(
@@ -63,10 +96,7 @@ export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): Web
 			webcam.positionPreset === "bottom-right" ||
 			webcam.positionPreset === "custom"
 				? webcam.positionPreset
-				: webcam.corner === "top-left" ||
-						webcam.corner === "top-right" ||
-						webcam.corner === "bottom-left" ||
-						webcam.corner === "bottom-right"
+				: isWebcamCorner(webcam.corner)
 					? webcam.corner
 					: DEFAULT_WEBCAM_POSITION_PRESET,
 		positionX: isFiniteNumber(webcam.positionX)
@@ -75,34 +105,15 @@ export function normalizeProjectWebcam(editor: Partial<ProjectEditorState>): Web
 		positionY: isFiniteNumber(webcam.positionY)
 			? clamp(webcam.positionY, 0, 1)
 			: DEFAULT_WEBCAM_POSITION_Y,
-		corner:
-			webcam.corner === "top-left" ||
-			webcam.corner === "top-right" ||
-			webcam.corner === "bottom-left" ||
-			webcam.corner === "bottom-right"
-				? webcam.corner
-				: DEFAULT_WEBCAM_OVERLAY.corner,
+		corner: isWebcamCorner(webcam.corner) ? webcam.corner : DEFAULT_WEBCAM_OVERLAY.corner,
 		size: isFiniteNumber(webcam.size) ? clamp(webcam.size, 10, 100) : DEFAULT_WEBCAM_SIZE,
-		width: isFiniteNumber(webcam.width)
-			? clamp(webcam.width, 10, 100)
-			: isFiniteNumber(webcam.size)
-				? clamp(webcam.size, 10, 100)
-				: DEFAULT_WEBCAM_SIZE,
-		height: isFiniteNumber(webcam.height)
-			? clamp(webcam.height, 10, 100)
-			: isFiniteNumber(webcam.size)
-				? clamp(webcam.size, 10, 100)
-				: DEFAULT_WEBCAM_SIZE,
+		...geometry,
 		reactToZoom:
 			typeof webcam.reactToZoom === "boolean"
 				? webcam.reactToZoom
 				: legacyZoomScaleEffect != null
 					? legacyZoomScaleEffect > 0
 					: DEFAULT_WEBCAM_REACT_TO_ZOOM,
-		roundness:
-			webcam.roundnessVersion === WEBCAM_ROUNDNESS_VERSION && isFiniteNumber(webcam.roundness)
-				? clamp(webcam.roundness, 0, 100)
-				: DEFAULT_WEBCAM_ROUNDNESS,
 		roundnessVersion: WEBCAM_ROUNDNESS_VERSION,
 		shadow: isFiniteNumber(webcam.shadow) ? clamp(webcam.shadow, 0, 1) : DEFAULT_WEBCAM_SHADOW,
 		timeOffsetMs: isFiniteNumber(webcam.timeOffsetMs)

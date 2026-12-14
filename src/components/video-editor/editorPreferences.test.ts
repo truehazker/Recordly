@@ -17,6 +17,7 @@ import {
 	DEFAULT_CROP_REGION,
 	DEFAULT_PADDING,
 	DEFAULT_WINDOW_PADDING,
+	WEBCAM_SHAPE_PRESETS,
 } from "./types";
 
 describe("border radius preferences", () => {
@@ -801,7 +802,7 @@ describe("source-specific webcam metadata", () => {
 		expect(loadEditorPresets()[0].snapshot.webcam).not.toHaveProperty("visibleRanges");
 		expect(loadEditorPresets()[0].snapshot.webcam).not.toHaveProperty("sourcePath");
 		expect(loadEditorPresets()[0].snapshot.webcam).toMatchObject({
-			shape: "circle",
+			...WEBCAM_SHAPE_PRESETS.circle,
 			roundnessVersion: 1,
 		});
 	});
@@ -863,26 +864,33 @@ describe("user preferences stay independent from projects and presets", () => {
 });
 
 describe("camera shape preferences", () => {
-	it("resets legacy roundness and retains overrides from the current version", () => {
-		expect(normalizeEditorPreferences({}).webcam.shape).toBe("circle");
+	it("keeps how legacy camera shapes looked and retains edits from the current version", () => {
+		const circle = { roundness: 100, cornerSmoothing: 0 };
+		expect(normalizeEditorPreferences({}).webcam).toMatchObject(circle);
+		// Preferences saved before shapes existed use the fallback circle.
 		const legacy = normalizeEditorPreferences({
-			webcam: { size: 60, roundness: 100 } as never,
+			webcam: { size: 60, roundness: 40 } as never,
 		});
 		expect(legacy.webcam).toMatchObject({
-			shape: "circle",
+			...circle,
 			width: 60,
 			height: 60,
-			roundness: 20,
 			roundnessVersion: 1,
 		});
-		expect(normalizeEditorPreferences(legacy).webcam.roundness).toBe(20);
+		expect(normalizeEditorPreferences(legacy).webcam).toMatchObject(circle);
 		expect(
-			normalizeEditorPreferences({ webcam: { shape: "squircle", roundness: 100 } }).webcam,
-		).toMatchObject({ shape: "squircle", roundness: 20 });
+			normalizeEditorPreferences({ webcam: { shape: "squircle", roundness: 100 } as never })
+				.webcam,
+		).toMatchObject({ roundness: 20, cornerSmoothing: 26 });
 		expect(
 			normalizeEditorPreferences({
-				webcam: { shape: "rectangle", roundness: 0, roundnessVersion: 1 },
+				webcam: { shape: "rectangle", roundness: 0, roundnessVersion: 1 } as never,
 			}).webcam,
-		).toMatchObject({ shape: "rectangle", roundness: 0 });
+		).toMatchObject({ roundness: 0, cornerSmoothing: 0 });
+		expect(
+			normalizeEditorPreferences({
+				webcam: { roundness: 35, cornerSmoothing: 70, roundnessVersion: 1 },
+			}).webcam,
+		).toMatchObject({ roundness: 35, cornerSmoothing: 70 });
 	});
 });

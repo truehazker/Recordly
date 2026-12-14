@@ -1,41 +1,40 @@
 import { describe, expect, it, vi } from "vitest";
-import { getSquirclePathPoints } from "@/lib/geometry/squircle";
+import { WEBCAM_SHAPE_PRESETS } from "./types";
 import {
-	getCropMatchedWebcamHeightPercent,
+	findWebcamShapePreset,
 	getWebcamClipPath,
+	getWebcamCornerExponent,
 	getWebcamCornerRadiusPx,
 	getWebcamCropSourceRect,
 	getWebcamOverlayDimensionsPx,
 	getWebcamOverlayPosition,
-	getWebcamShapeExponent,
+	getWebcamShapePresetSettings,
 	isWebcamCropRegionDefault,
 	normalizeWebcamCropRegion,
 	scaleWebcamOverlayPixels,
-	WEBCAM_SQUIRCLE_EXPONENT,
 } from "./webcamOverlay";
 
-describe("webcam roundness", () => {
-	it.each([
-		25, 69, 100,
-	])("softens camera corners at %s%% while retaining a squircle", (roundness) => {
-		const radius = getWebcamCornerRadiusPx(roundness, 400, 400);
-		const rect = { x: 0, y: 0, width: 400, height: 400, radius };
-		const camera = getSquirclePathPoints({ ...rect, exponent: WEBCAM_SQUIRCLE_EXPONENT });
-		const original = getSquirclePathPoints(rect);
-		const circle = getSquirclePathPoints({ ...rect, exponent: 2 });
-		// At the top-right diagonal, the tuned mask cuts further into the corner
-		// than the old squircle, but retains a flatter shoulder than a circle.
-		const diagonal = (points: typeof camera) =>
-			points.find(
-				(point) =>
-					point.x > 400 - radius &&
-					point.y < radius &&
-					Math.abs(point.x - (400 - radius) - (radius - point.y)) < 0.001,
-			)!;
-		expect(diagonal(camera).y).toBeGreaterThan(diagonal(original).y);
-		expect(diagonal(camera).y).toBeLessThan(diagonal(circle).y);
+describe("webcam corner smoothing", () => {
+	it("follows CSS superellipse() from circular corners to the CSS squircle", () => {
+		expect(getWebcamCornerExponent(0)).toBe(2);
+		expect(getWebcamCornerExponent(100)).toBe(4);
+		// The Squircle preset matches the iOS icon's exponent of about 3.
+		expect(getWebcamCornerExponent(WEBCAM_SHAPE_PRESETS.squircle.cornerSmoothing)).toBeCloseTo(
+			3,
+			1,
+		);
+		expect(getWebcamCornerExponent(-20)).toBe(2);
+		expect(getWebcamCornerExponent(Number.NaN)).toBe(2);
 	});
 
+	it("clips circular corners with exact CSS arcs and smoothed corners with a path", () => {
+		const frame = { width: 200, height: 100, roundness: 50 };
+		expect(getWebcamClipPath({ ...frame, cornerSmoothing: 0 })).toBe("inset(0 round 25px)");
+		expect(getWebcamClipPath({ ...frame, cornerSmoothing: 58 })).toMatch(/^path\('M /);
+	});
+});
+
+describe("webcam roundness", () => {
 	it("uses equal steps from sharp corners to maximum rounding for every shape", () => {
 		expect(getWebcamCornerRadiusPx(10, 640, 360)).toBeCloseTo(18, 1);
 		expect(getWebcamCornerRadiusPx(0, 640, 360)).toBe(0);
@@ -144,34 +143,6 @@ describe("getWebcamOverlayPosition", () => {
 	});
 });
 
-describe("getCropMatchedWebcamHeightPercent", () => {
-	it("matches height to a non-default crop aspect when width and height are linked", () => {
-		expect(
-			getCropMatchedWebcamHeightPercent(60, 60, 1920, 1080, {
-				x: 0.1,
-				y: 0.2,
-				width: 0.6,
-				height: 0.4,
-			}),
-		).toBeCloseTo(22.5);
-	});
-
-	it("preserves manually separated width and height controls", () => {
-		expect(
-			getCropMatchedWebcamHeightPercent(60, 45, 1920, 1080, {
-				x: 0.1,
-				y: 0.2,
-				width: 0.6,
-				height: 0.4,
-			}),
-		).toBe(45);
-	});
-
-	it("keeps the default crop square-compatible", () => {
-		expect(getCropMatchedWebcamHeightPercent(60, 60, 1920, 1080, undefined)).toBe(60);
-	});
-});
-
 describe("getWebcamCropSourceRect", () => {
 	it("converts normalized crop settings to source pixels", () => {
 		expect(
@@ -185,22 +156,32 @@ describe("getWebcamCropSourceRect", () => {
 	});
 });
 
-describe("circle geometry", () => {
-	it("keeps the camera circular despite rectangular crop or height settings", () => {
-		const dimensions = getWebcamOverlayDimensionsPx({
-			containerWidth: 1920,
-			containerHeight: 1080,
-			widthPercent: 40,
-			heightPercent: 25,
-			margin: 24,
-			zoomScale: 2,
-			reactToZoom: true,
-			shape: "circle",
-		});
-		expect(dimensions).toEqual({ width: 280.8, height: 280.8 });
-		expect(getWebcamCornerRadiusPx(0, dimensions.width, dimensions.height, "circle")).toBe(
-			140.4,
+describe("webcam shape presets", () => {
+	it("makes Circle a square with full rounding and circular corners", () => {
+		const circle = getWebcamShapePresetSettings("circle");
+		expect(circle.width).toBe(circle.height);
+		expect(getWebcamCornerRadiusPx(circle.roundness, 280.8, 280.8)).toBe(140.4);
+		expect(getWebcamClipPath({ ...circle, width: 280.8, height: 280.8 })).toBe(
+			"inset(0 round 140.4px)",
 		);
+	});
+
+	it("recognizes a preset at any size until its shape is edited", () => {
+		for (const preset of ["circle", "squircle", "rectangle"] as const) {
+			const geometry = WEBCAM_SHAPE_PRESETS[preset];
+			expect(findWebcamShapePreset(geometry)).toBe(preset);
+			expect(
+				findWebcamShapePreset({
+					...geometry,
+					width: geometry.width * 1.5,
+					height: geometry.height * 1.5,
+				}),
+			).toBe(preset);
+		}
+		const squircle = WEBCAM_SHAPE_PRESETS.squircle;
+		expect(findWebcamShapePreset({ ...squircle, roundness: 80 })).toBeNull();
+		expect(findWebcamShapePreset({ ...squircle, cornerSmoothing: 100 })).toBeNull();
+		expect(findWebcamShapePreset({ ...squircle, height: 30 })).toBeNull();
 	});
 });
 
@@ -214,27 +195,13 @@ describe("rectangle camera geometry", () => {
 			margin: 24,
 			zoomScale: 2,
 			reactToZoom: true,
-			shape: "rectangle",
 		});
 		expect(dimensions).toEqual({ width: 280.8, height: 175.5 });
-		expect(getWebcamCornerRadiusPx(0, dimensions.width, dimensions.height, "rectangle")).toBe(
-			0,
-		);
-		expect(getWebcamClipPath(0, dimensions.width, dimensions.height, "rectangle")).toBe(
+		expect(getWebcamCornerRadiusPx(0, dimensions.width, dimensions.height)).toBe(0);
+		expect(getWebcamClipPath({ ...dimensions, roundness: 0, cornerSmoothing: 0 })).toBe(
 			"inset(0 round 0px)",
 		);
-		expect(getWebcamShapeExponent("rectangle")).toBe(2);
 	});
-	it("uses the same radius for Square and Rectangle", () => {
-		expect(getWebcamCornerRadiusPx(50, 640, 360, "rectangle")).toBe(90);
-		expect(getWebcamCornerRadiusPx(50, 640, 360, "squircle")).toBe(90);
-	});
-});
-
-it("keeps a Square camera square when its source crop has a different aspect", () => {
-	const crop = { x: 0, y: 0, width: 0.5, height: 1 };
-	expect(getCropMatchedWebcamHeightPercent(40, 40, 1920, 1080, crop, "squircle")).toBe(40);
-	expect(getCropMatchedWebcamHeightPercent(40, 40, 1920, 1080, crop, "rectangle")).toBe(45);
 });
 
 import { usePlaybackWebcamLayout } from "./videoPlayback/usePlaybackWebcamLayout";
@@ -266,7 +233,7 @@ vi.mock("react", async (importOriginal) => ({
 	},
 }));
 
-function previewWebcamFixture(shape?: "circle" | "rectangle" | "squircle") {
+function previewWebcamFixture(preset?: keyof typeof WEBCAM_SHAPE_PRESETS) {
 	previewMemo.dependencies = null;
 	previewMemo.ref = null;
 	const bubble = { style: {} as Record<string, string> };
@@ -284,7 +251,7 @@ function previewWebcamFixture(shape?: "circle" | "rectangle" | "squircle") {
 	const input = {
 		webcam: {
 			enabled: true,
-			shape,
+			...(preset ? WEBCAM_SHAPE_PRESETS[preset] : {}),
 			width: 30,
 			height: 30,
 			cropRegion: { x: 0, y: 0, width: 0.5, height: 1 },
@@ -314,7 +281,7 @@ function previewWebcamFixture(shape?: "circle" | "rectangle" | "squircle") {
 	return { input, bubble, rim, rimPath, rimAttributes, pathAttributes, layout: useLayout };
 }
 
-it("keeps circle preview content proportional after switching from unequal rectangle dimensions", () => {
+it("keeps circle preview content proportional after switching from a rectangle", () => {
 	const fixture = previewWebcamFixture("rectangle");
 	fixture.input.webcam = { ...fixture.input.webcam!, width: 30, height: 20 };
 	const rectangle = fixture.layout().webcamCropPreviewContentStyle;
@@ -322,7 +289,7 @@ it("keeps circle preview content proportional after switching from unequal recta
 		(Number.parseFloat(String(rectangle.width)) / Number.parseFloat(String(rectangle.height))) *
 			1.5,
 	).toBeCloseTo(1920 / 1080);
-	fixture.input.webcam = { ...fixture.input.webcam!, shape: "circle" };
+	fixture.input.webcam = { ...fixture.input.webcam!, ...getWebcamShapePresetSettings("circle") };
 	const circle = fixture.layout();
 	circle.applyWebcamBubbleLayout(1);
 	expect(fixture.bubble.style.width).toBe(fixture.bubble.style.height);
@@ -332,7 +299,7 @@ it("keeps circle preview content proportional after switching from unequal recta
 	).toBeCloseTo(1920 / 1080);
 });
 
-it("keeps direct preview inputs with an omitted shape square despite their source crop", () => {
+it("keeps a square preview square despite its source crop", () => {
 	const fixture = previewWebcamFixture();
 	const layout = fixture.layout();
 	layout.applyWebcamBubbleLayout(1);

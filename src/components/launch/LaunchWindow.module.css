@@ -30,9 +30,8 @@
 	display: flex;
 	align-items: center;
 	flex: 0 1 auto;
-	min-height: 36px;
+	min-height: 32px;
 	min-width: fit-content;
-	padding-right: 2px;
 }
 
 .bar[data-hud-dragging="true"] {
@@ -50,23 +49,28 @@
 }
 
 .recordingControls {
-	--source-control-width: 120px;
 	position: relative;
 	display: flex;
 	align-items: center;
 	width: max-content;
-	height: 36px;
-	gap: 8px;
+	height: 32px;
+	gap: 2px;
 }
 
 .hudAction,
 .recordingControls > button {
-	width: 36px;
-	min-width: 36px;
-	height: 36px;
+	width: 32px;
+	min-width: 32px;
+	height: 32px;
 	padding: 0;
 	border-radius: var(--radius-lg);
 	-webkit-app-region: no-drag;
+}
+
+.hudAction svg,
+.recordingControls > button svg {
+	width: 18px;
+	height: 18px;
 }
 
 .recordingControls .recordControl {
@@ -74,19 +78,10 @@
 	corner-shape: round;
 }
 
-.recordingControls .sourceControl {
-	width: var(--source-control-width);
-	min-width: 0;
-	max-width: var(--source-control-width);
-	padding: 0 8px;
-	font-size: 13px;
-	justify-content: flex-start;
-}
-
 .sourceDivider {
 	width: 1px;
-	height: 24px;
-	margin: 0 2px;
+	height: 16px;
+	margin: 0 3px;
 	background: var(--separator);
 	flex-shrink: 0;
 	pointer-events: none;
@@ -153,30 +148,15 @@
 .captureControls {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	height: 36px;
+	gap: 2px;
+	height: 32px;
 }
 
 .captureDivider {
 	width: 1px;
-	height: 28px;
-	margin: 0 8px;
+	height: 16px;
+	margin: 0 3px;
 	background: var(--separator);
-}
-
-.webcamHudDock {
-	position: absolute;
-	z-index: 1;
-	left: calc(100% + 10px + var(--hud-centering-inset, 0px));
-	bottom: 0;
-	cursor: grab;
-}
-
-.recordingWebcamPreview[data-hud-layout="stacked"] .webcamHudDock {
-	left: 50%;
-	top: calc(100% + 10px);
-	bottom: auto;
-	transform: translateX(-50%);
 }
 
 .recordingFinalizing {
@@ -188,7 +168,7 @@
 	border-color: var(--separator);
 	border-radius: 999px;
 	corner-shape: round;
-	padding: 8px 14px;
+	padding: 4px 5px;
 	box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
 }
 
@@ -248,8 +228,8 @@
 }
 
 .recDot {
-	width: 14px;
-	height: 14px;
+	width: 12px;
+	height: 12px;
 	border-radius: 50%;
 	corner-shape: round;
 	background: #fff;
@@ -268,11 +248,9 @@
 }
 
 .recordingWebcamPreview {
-	width: 230px;
-	height: 230px;
 	position: fixed;
-	left: 32px;
-	bottom: 32px;
+	left: 0;
+	top: 0;
 	overflow: visible;
 	border-radius: 0;
 	background: transparent;
@@ -328,7 +306,8 @@
 .webcamUnavailable[data-floating] {
 	height: 100%;
 	padding-inline: 32px;
-	border-radius: 50%;
+	border: 0;
+	border-radius: 0;
 	font-size: 13px;
 }
 

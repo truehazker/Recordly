@@ -1,14 +1,13 @@
 import { getSquircleSvgPath } from "@/lib/geometry/squircle";
 import {
 	type CropRegion,
-	DEFAULT_WEBCAM_SIZE,
+	WEBCAM_SHAPE_PRESETS,
 	type WebcamCorner,
+	type WebcamOverlaySettings,
 	type WebcamPositionPreset,
-	type WebcamShape,
+	type WebcamShapeGeometry,
+	type WebcamShapePreset,
 } from "./types";
-
-// Strongly rounded shoulders, with enough flatness to remain a squircle.
-export const WEBCAM_SQUIRCLE_EXPONENT = 2.4;
 
 export const WEBCAM_REFERENCE_VIEWPORT_WIDTH = 1920;
 
@@ -26,35 +25,54 @@ export function getWebcamCornerRadiusPx(
 	roundnessPercent: number,
 	width: number,
 	height: number,
-	shape?: WebcamShape,
 ): number {
-	if (shape === "circle") return Math.max(0, Math.min(width, height)) / 2;
 	const safeRoundness = Number.isFinite(roundnessPercent) ? clamp(roundnessPercent, 0, 100) : 0;
-	// 100% is half the short edge for every shape. Keep each slider step equal.
+	// 100% is half the short edge. Keep each slider step equal.
 	return (Math.max(0, Math.min(width, height)) / 2) * (safeRoundness / 100);
 }
 
-export function getWebcamShapeExponent(shape?: WebcamShape): number {
-	return shape === "circle" || shape === "rectangle" ? 2 : WEBCAM_SQUIRCLE_EXPONENT;
+/** Follows CSS superellipse(): smoothing 0 is exponent 2 (circular), 100 is exponent 4. */
+export function getWebcamCornerExponent(cornerSmoothing: number): number {
+	const safeSmoothing = Number.isFinite(cornerSmoothing) ? clamp(cornerSmoothing, 0, 100) : 0;
+	return 2 ** (1 + safeSmoothing / 100);
 }
 
-export function getWebcamClipPath(
-	roundness: number,
-	width: number,
-	height: number,
-	shape?: WebcamShape,
-): string {
-	if (shape === "circle") return "circle(50% at 50% 50%)";
-	if (shape === "rectangle")
-		return `inset(0 round ${getWebcamCornerRadiusPx(roundness, width, height, shape)}px)`;
-	return `path('${getSquircleSvgPath({
-		x: 0,
-		y: 0,
-		width,
-		height,
-		radius: getWebcamCornerRadiusPx(roundness, width, height),
-		exponent: WEBCAM_SQUIRCLE_EXPONENT,
-	})}')`;
+const WEBCAM_SHAPE_PRESET_NAMES = Object.keys(WEBCAM_SHAPE_PRESETS) as WebcamShapePreset[];
+
+/** Choosing a preset resets size, roundness and smoothing to the preset's values. */
+export function getWebcamShapePresetSettings(
+	preset: WebcamShapePreset,
+): WebcamShapeGeometry & Pick<WebcamOverlaySettings, "size"> {
+	const geometry = WEBCAM_SHAPE_PRESETS[preset];
+	return { ...geometry, size: geometry.width };
+}
+
+/** The preset the frame still matches at any size, or null once its shape is edited. */
+export function findWebcamShapePreset(geometry: WebcamShapeGeometry): WebcamShapePreset | null {
+	const aspect = geometry.width / geometry.height;
+	return (
+		WEBCAM_SHAPE_PRESET_NAMES.find((name) => {
+			const preset = WEBCAM_SHAPE_PRESETS[name];
+			return (
+				Math.abs(aspect - preset.width / preset.height) < 0.01 &&
+				geometry.roundness === preset.roundness &&
+				geometry.cornerSmoothing === preset.cornerSmoothing
+			);
+		}) ?? null
+	);
+}
+
+/** Width and height are in pixels. */
+export function getWebcamClipPath({
+	width,
+	height,
+	roundness,
+	cornerSmoothing,
+}: WebcamShapeGeometry): string {
+	const radius = getWebcamCornerRadiusPx(roundness, width, height);
+	const exponent = getWebcamCornerExponent(cornerSmoothing);
+	if (exponent === 2) return `inset(0 round ${radius}px)`;
+	return `path('${getSquircleSvgPath({ x: 0, y: 0, width, height, radius, exponent })}')`;
 }
 
 export function getWebcamPositionForPreset(preset: WebcamPositionPreset): { x: number; y: number } {
@@ -83,12 +101,12 @@ export function getWebcamPositionForPreset(preset: WebcamPositionPreset): { x: n
 	}
 }
 
-function isCornerPreset(preset: WebcamPositionPreset): preset is WebcamCorner {
+export function isWebcamCorner(value: unknown): value is WebcamCorner {
 	return (
-		preset === "top-left" ||
-		preset === "top-right" ||
-		preset === "bottom-left" ||
-		preset === "bottom-right"
+		value === "top-left" ||
+		value === "top-right" ||
+		value === "bottom-left" ||
+		value === "bottom-right"
 	);
 }
 
@@ -96,7 +114,7 @@ export function resolveWebcamCorner(
 	preset: WebcamPositionPreset,
 	legacyCorner: WebcamCorner,
 ): WebcamCorner {
-	return isCornerPreset(preset) ? preset : legacyCorner;
+	return isWebcamCorner(preset) ? preset : legacyCorner;
 }
 
 export function getWebcamOverlayScale(zoomScale: number, reactToZoom: boolean): number {
@@ -140,13 +158,11 @@ export function getWebcamOverlayDimensionsPx({
 	margin,
 	zoomScale,
 	reactToZoom,
-	shape,
 }: {
 	containerWidth: number;
 	containerHeight: number;
 	widthPercent: number;
 	heightPercent: number;
-	shape?: WebcamShape;
 	margin: number;
 	zoomScale: number;
 	reactToZoom: boolean;
@@ -163,7 +179,7 @@ export function getWebcamOverlayDimensionsPx({
 		height: getWebcamOverlaySizePx({
 			containerWidth,
 			containerHeight,
-			sizePercent: shape === "circle" ? widthPercent : heightPercent,
+			sizePercent: heightPercent,
 			margin,
 			zoomScale,
 			reactToZoom,
@@ -249,44 +265,4 @@ export function getWebcamCropSourceRect(
 	const sh = clamp(crop.height * safeHeight, 1, safeHeight - sy);
 
 	return { sx, sy, sw, sh };
-}
-
-export function getCropMatchedWebcamHeightPercent(
-	widthPercent: number,
-	heightPercent: number,
-	sourceWidth: number | null | undefined,
-	sourceHeight: number | null | undefined,
-	cropRegion: Partial<CropRegion> | null | undefined,
-	shape?: WebcamShape,
-): number {
-	const safeWidthPercent = Number.isFinite(widthPercent) ? widthPercent : DEFAULT_WEBCAM_SIZE;
-	const safeHeightPercent = Number.isFinite(heightPercent) ? heightPercent : safeWidthPercent;
-	if (
-		shape === "squircle" ||
-		shape === "circle" ||
-		Math.abs(safeWidthPercent - safeHeightPercent) > 0.001
-	) {
-		return clamp(safeHeightPercent, 10, 100);
-	}
-
-	const crop = normalizeWebcamCropRegion(cropRegion);
-	if (crop.x <= 0 && crop.y <= 0 && crop.width >= 1 && crop.height >= 1) {
-		return clamp(safeHeightPercent, 10, 100);
-	}
-
-	const sourceAspect =
-		Number.isFinite(sourceWidth) &&
-		Number.isFinite(sourceHeight) &&
-		sourceWidth != null &&
-		sourceHeight != null &&
-		sourceWidth > 0 &&
-		sourceHeight > 0
-			? sourceWidth / sourceHeight
-			: 1;
-	const cropAspect = (crop.width * sourceAspect) / Math.max(0.001, crop.height);
-	if (!Number.isFinite(cropAspect) || cropAspect <= 0) {
-		return clamp(safeHeightPercent, 10, 100);
-	}
-
-	return clamp(safeWidthPercent / cropAspect, 10, 100);
 }

@@ -11,6 +11,7 @@ import { WebcamPopover } from "@/components/launch/popovers/WebcamPopover";
 import { RecordButton } from "@/components/launch/RecordButton";
 import { Button } from "@/components/ui/button";
 import { House, MicrophoneIcon, VideoCameraSlashIcon, XIcon } from "@/components/ui/icons";
+import { WEBCAM_SHAPE_PRESETS } from "@/components/video-editor/types";
 import { I18nProvider } from "@/contexts/I18nContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import "@/components/launch/launchTheme.css";
@@ -56,8 +57,13 @@ function Preview() {
 						}}
 					/>
 					<MicPopover
+						isMacOS
 						systemAudioEnabled={false}
 						onToggleSystemAudio={() => undefined}
+						systemAudioApp={null}
+						onSelectSystemAudioApp={() => undefined}
+						echoCancellation="auto"
+						onSelectEchoCancellation={() => undefined}
 						microphoneEnabled
 						onDisableMicrophone={() => undefined}
 						devices={[]}
@@ -81,7 +87,8 @@ function Preview() {
 						showFloatingWebcamPreview={false}
 						onToggleFloatingPreview={() => undefined}
 						showWebcamControls={false}
-						roundness={50}
+						frame={WEBCAM_SHAPE_PRESETS.circle}
+						onChangeFrame={() => undefined}
 						setWebcamPreviewNode={() => undefined}
 						videoDevices={[]}
 						onSelectVideoDevice={() => undefined}

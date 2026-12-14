@@ -107,9 +107,10 @@ test("new recordings default to a circle and retain the squircle option", async 
 	await page.getByRole("switch", { name: "Advanced settings" }).press("Space");
 	await expect(page.getByRole("slider", { name: "Webcam Shadow" })).toHaveValue("0.2");
 	const mask = page.locator('div[style*="clip-path"][style*="contain: paint"]:has(video)');
-	await expect(mask).toHaveCSS("clip-path", "circle(50% at 50% 50%)");
+	await expect(mask).toHaveCSS("clip-path", /^inset\(0px round [\d.]+px\)$/);
 	await expect(page.locator("[data-webcam-glass-rim] path")).toHaveAttribute("d", /^M/);
-	await expect(page.getByRole("slider", { name: "Webcam Roundness" })).toHaveCount(0);
+	// A circle is a square with full rounding, so its corners stay editable.
+	await expect(page.getByRole("slider", { name: "Webcam Roundness" })).toHaveValue("100");
 	const width = page.getByRole("slider", { name: "Webcam Width" });
 	await expect(width).toHaveValue("50");
 	await width.focus();
@@ -126,14 +127,14 @@ test("new recordings default to a circle and retain the squircle option", async 
 		path: "test-results/webcam-circle-default.png",
 		animations: "disabled",
 	});
-	await page.getByRole("row", { name: "Square", exact: true }).click();
+	await page.getByRole("row", { name: "Squircle", exact: true }).click();
 	await expect(width).toHaveValue("50");
 	await expect(page.getByRole("slider", { name: "Webcam Height" })).toHaveValue("50");
-	await expect(page.getByRole("slider", { name: "Webcam Roundness" })).toHaveValue("20");
+	await expect(page.getByRole("slider", { name: "Webcam Roundness" })).toHaveValue("92");
 	await expect(mask).toHaveCSS("clip-path", /^path\(/);
 	await circle.click();
 	await expect(width).toHaveValue("50");
-	await expect(mask).toHaveCSS("clip-path", "circle(50% at 50% 50%)");
+	await expect(mask).toHaveCSS("clip-path", /^inset\(0px round [\d.]+px\)$/);
 	await expect(page.locator("[data-webcam-glass-rim] path")).toHaveAttribute("d", /^M/);
 });
 
@@ -159,12 +160,12 @@ test("Rectangle starts at 35% height in 16:9 and restores preset roundness with 
 	});
 	await page.goto("/?windowType=editor");
 	await page.getByRole("radio", { name: "Webcam", exact: true }).click();
-	await page.getByRole("row", { name: "Square", exact: true }).click();
+	await page.getByRole("row", { name: "Squircle", exact: true }).click();
 	for (const name of ["Webcam Width", "Webcam Height", "Webcam Roundness"])
 		await expect(page.getByRole("slider", { name, exact: true })).toHaveCount(0);
 	await page.getByRole("switch", { name: "Advanced settings" }).press("Space");
 	const roundness = page.getByRole("slider", { name: "Webcam Roundness" });
-	await expect(roundness).toHaveValue("20");
+	await expect(roundness).toHaveValue("92");
 	await roundness.focus();
 	await roundness.press("Home");
 	for (let step = 0; step < 25; step++) await roundness.press("ArrowRight");
@@ -216,9 +217,9 @@ test("Rectangle starts at 35% height in 16:9 and restores preset roundness with 
 		animations: "disabled",
 	});
 	await page.getByRole("switch", { name: "Advanced settings" }).press("Space");
-	await page.getByRole("row", { name: "Square", exact: true }).click();
+	await page.getByRole("row", { name: "Squircle", exact: true }).click();
 	await expect(page.getByRole("slider", { name: "Webcam Width" })).toHaveValue("50");
-	await expect(roundness).toHaveValue("20");
+	await expect(roundness).toHaveValue("92");
 	await expect(rim.locator("path")).not.toHaveAttribute("d", rectanglePath!);
 	expect(
 		await originalRim!.evaluate(

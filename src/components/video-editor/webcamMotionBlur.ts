@@ -1,6 +1,6 @@
 import { getWebcamShadowFilter, getWebcamShadowPadding } from "@/lib/exporter/shadowProfile";
 import { drawWebcamGlassRim } from "./glassRim";
-import type { CropRegion, WebcamShape } from "./types";
+import type { CropRegion } from "./types";
 import { WebcamEdgeFeather } from "./webcamEdgeFeather";
 import { getWebcamCropSourceRect } from "./webcamOverlay";
 import { traceWebcamShapeOnCanvas } from "./webcamShapePath";
@@ -57,7 +57,8 @@ interface RenderOptions {
 	edgeFeatherPx?: number;
 	// Composite a single clipped frame and its shadow when there is no shutter.
 	renderStill?: boolean;
-	shape?: WebcamShape;
+	/** Corner superellipse exponent; 2 is a circular arc. */
+	exponent: number;
 	layout: WebcamMotionLayout;
 	timeMs: number;
 	playing: boolean;
@@ -221,7 +222,7 @@ export class WebcamMotionBlur {
 				...sample,
 				x: 0,
 				y: 0,
-				shape: options.shape,
+				exponent: options.exponent,
 			});
 			out.clip();
 			out.save();
@@ -243,7 +244,7 @@ export class WebcamMotionBlur {
 			);
 			out.restore();
 			if (edgeFeatherPx === 0)
-				drawWebcamGlassRim(out, { ...sample, x: 0, y: 0, shape: options.shape });
+				drawWebcamGlassRim(out, { ...sample, x: 0, y: 0, exponent: options.exponent });
 			out.restore();
 			if (edgeFeatherPx > 0) {
 				this.edgeFeather.apply(
@@ -254,7 +255,7 @@ export class WebcamMotionBlur {
 						width: sample.width * resolution,
 						height: sample.height * resolution,
 						radius: sample.radius * resolution,
-						shape: options.shape,
+						exponent: options.exponent,
 					},
 					edgeFeatherPx * resolution,
 				);

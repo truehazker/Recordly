@@ -81,6 +81,19 @@ export function getSquirclePathPoints({
 	});
 }
 
+/** Hit test against the same outline getSquirclePathPoints draws. */
+export function isPointInSquircle(
+	point: SquirclePoint,
+	{ x, y, width, height, radius, exponent = SQUIRCLE_EXPONENT }: SquircleRect,
+): boolean {
+	if (point.x < x || point.x > x + width || point.y < y || point.y > y + height) return false;
+	const r = getClampedCornerRadius(width, height, radius);
+	if (r === 0) return true;
+	const dx = Math.max(0, Math.abs(point.x - (x + width / 2)) - (width / 2 - r));
+	const dy = Math.max(0, Math.abs(point.y - (y + height / 2)) - (height / 2 - r));
+	return (dx / r) ** exponent + (dy / r) ** exponent <= 1;
+}
+
 export function getSquircleSvgPath(rect: SquircleRect) {
 	const points = getSquirclePathPoints(rect);
 	if (points.length === 0) {

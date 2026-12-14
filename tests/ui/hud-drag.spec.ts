@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { installDesktopBridge, installDesktopBridgeOverrides } from "./bridge";
 
 for (const webcam of [false, true]) {
-	test(`dragging the ${webcam ? "docked" : "standalone"} pill moves smoothly without stealing button clicks`, async ({
+	test(`dragging the pill ${webcam ? "leaves the camera in its corner" : "moves smoothly"} without stealing button clicks`, async ({
 		page,
 	}) => {
 		await installDesktopBridge(page);
@@ -74,9 +74,9 @@ for (const webcam of [false, true]) {
 		await page.mouse.move(start.x + 100, start.y - 80);
 		await expect(page.locator("html")).toHaveAttribute("data-ignore-mouse", "false");
 		if (cameraBefore) {
-			const camera = (await page.locator("[data-floating-webcam-preview]").boundingBox())!;
-			expect(camera.x).toBeCloseTo(cameraBefore.x + 100);
-			expect(camera.y).toBeCloseTo(cameraBefore.y - 80);
+			expect(await page.locator("[data-floating-webcam-preview]").boundingBox()).toEqual(
+				cameraBefore,
+			);
 		}
 		const pause = controls.getByRole("button", { name: "Pause", exact: true });
 		await pause.evaluate((button) => {

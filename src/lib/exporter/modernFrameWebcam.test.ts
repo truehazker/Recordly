@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_WEBCAM_OVERLAY } from "../../components/video-editor/types";
+import { getWebcamCornerExponent } from "../../components/video-editor/webcamOverlay";
 
 const {
 	cancelForwardFrameSourceMock,
@@ -488,12 +489,12 @@ describe("ModernFrameRenderer webcam export fallback", () => {
 			});
 		}
 	});
-	it("keeps a cropped camera without an explicit shape square in modern export", () => {
+	it("keeps a cropped square camera square with its smoothed corners in modern export", () => {
 		const renderer = createRenderer();
 		renderer.config.webcam = {
 			...DEFAULT_WEBCAM_OVERLAY,
 			enabled: true,
-			shape: undefined,
+			cornerSmoothing: 58,
 			width: 30,
 			height: 30,
 			cropRegion: { x: 0, y: 0, width: 0.5, height: 1 },
@@ -527,7 +528,7 @@ describe("ModernFrameRenderer webcam export fallback", () => {
 		renderer.webcam.updateWebcamOverlay();
 		expect(render).toHaveBeenCalledWith(
 			expect.objectContaining({
-				shape: "squircle",
+				exponent: getWebcamCornerExponent(58),
 				layout: expect.objectContaining({ width: 324, height: 324 }),
 			}),
 		);

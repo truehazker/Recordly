@@ -19,7 +19,7 @@ interface WebcamCropControlProps {
 	previewCurrentTime?: number;
 	previewPlaying?: boolean;
 	previewTimeOffsetMs?: number | null;
-	onCropChange: (cropRegion: CropRegion, previewFrame?: PreviewFrame | null) => void;
+	onCropChange: (cropRegion: CropRegion) => void;
 }
 
 interface DragState {
@@ -167,7 +167,7 @@ export function WebcamCropControl({
 		}
 		cancelPendingCommit();
 		pendingCropRef.current = null;
-		onCropChange(nextCrop, previewFrame);
+		onCropChange(nextCrop);
 	};
 	const syncPreviewMedia = useCallback(() => {
 		const video = previewVideoRef.current;
@@ -264,7 +264,7 @@ export function WebcamCropControl({
 		if (immediate) {
 			cancelPendingCommit();
 			pendingCropRef.current = null;
-			onCropChange(nextCrop, previewFrame);
+			onCropChange(nextCrop);
 			return;
 		}
 

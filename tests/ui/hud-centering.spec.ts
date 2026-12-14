@@ -40,6 +40,11 @@ for (const scenario of [
 		await page.setViewportSize({ width: scenario.viewport, height: 1000 });
 		await installDesktopBridge(page);
 		await page.addInitScript(({ webcam }) => {
+			window.electronAPI.getMediaPermissionStatus = async () => ({
+				success: true,
+				microphone: "granted",
+				camera: "granted",
+			});
 			window.electronAPI.getRecordingPreferences = async () => ({
 				success: true,
 				webcamEnabled: webcam,
@@ -110,6 +115,22 @@ for (const scenario of [
 				steps: 5,
 			});
 			await page.mouse.up();
+			// Released, the camera springs into the nearest corner; read it once it rests.
+			await camera.evaluate(
+				(node) =>
+					new Promise<void>((resolve) => {
+						let last = "";
+						let still = 0;
+						const check = () => {
+							const { transform } = (node as HTMLElement).style;
+							still = transform === last ? still + 1 : 0;
+							last = transform;
+							if (still >= 10) resolve();
+							else requestAnimationFrame(check);
+						};
+						check();
+					}),
+			);
 			const atEdge = (await camera.boundingBox())!;
 			for (const recording of [false, true]) {
 				const edgeSamples = await observeTransition(page, recording);

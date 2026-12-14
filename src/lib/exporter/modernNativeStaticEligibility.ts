@@ -123,7 +123,12 @@ export function hasUnsupportedNativeStaticLayoutWebcamShape(
 
 	const width = webcam.width ?? webcam.size ?? 40;
 	const height = webcam.height ?? webcam.size ?? 40;
-	return Math.abs(width - height) > 0.001 || !isWebcamCropRegionDefault(webcam.cropRegion);
+	// Native compositors draw only circular corners on a square.
+	return (
+		Math.abs(width - height) > 0.001 ||
+		(webcam.cornerSmoothing ?? 0) > 0 ||
+		!isWebcamCropRegionDefault(webcam.cropRegion)
+	);
 }
 
 export function getNativeStaticLayoutSkipReasons(

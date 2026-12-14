@@ -1,16 +1,11 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
-export function useHudStateTransition(
-	barRef: RefObject<HTMLDivElement | null>,
-	state: string,
-	docked: boolean,
-) {
+export function useHudStateTransition(barRef: RefObject<HTMLDivElement | null>, state: string) {
 	const previous = useRef<{
 		node: HTMLDivElement;
 		width: number;
 		radius: string;
 		state: string;
-		docked: boolean;
 	} | null>(null);
 	const animations = useRef<Animation[]>([]);
 	const finishTransition = useCallback(() => {
@@ -31,12 +26,11 @@ export function useHudStateTransition(
 		animations.current = [];
 		const width = node.getBoundingClientRect().width;
 		const radius = getComputedStyle(node).borderRadius;
-		previous.current = { node, width, radius, state, docked };
+		previous.current = { node, width, radius, state };
 		if (
 			!origin ||
 			origin.node !== node ||
 			origin.state === state ||
-			origin.docked !== docked ||
 			origin.width === width ||
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches
 		)
@@ -61,7 +55,7 @@ export function useHudStateTransition(
 					{ duration: 180, easing: "ease-out" },
 				),
 			);
-	}, [barRef, state, docked]);
+	}, [barRef, state]);
 
 	useLayoutEffect(
 		() => () => {
